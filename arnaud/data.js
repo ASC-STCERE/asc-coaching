@@ -1,0 +1,131 @@
+const $=s=>document.querySelector(s),app=$('#app');
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const APP='#';
+const COL=['matin','seance','repas','act','prog','hist','reg'];
+const S=Object.fromEntries(COL.map(c=>[c,{}]));
+let pend={},db=null,sample=null,mcp=null,dict=null,dirty=false;
+const U={w:null,j:null,choix:null,matin:{z:[]},fin:{},act:{},repas:null,q:'',a:'',txt:'',occ:'',dlg:null,sem:null};
+const auj=()=>iso(new Date());
+try{const c=JSON.parse(localStorage.getItem('ascos')||'{}');for(const k of COL)Object.assign(S[k],c[k]);pend=c.pend||{}}catch(e){}
+const cache=()=>{try{localStorage.setItem('ascos',JSON.stringify({...S,pend}))}catch(e){}};
+const net=(t,ms)=>{$('#net').textContent=t;clearTimeout(net.t);if(ms)net.t=setTimeout(()=>$('#net').textContent='',ms)};
+
+function put(c,id,v){_pl=_se=null;if(v)S[c][id]=v;else delete S[c][id];pend[c+'/'+id]=v||0;cache();flush()}
+let busy=false;
+async function flush(){
+  if(busy||!db)return;busy=true;
+  try{for(const k of Object.keys(pend)){const v=pend[k],r=db.doc('os_'+k);
+    if(v)await r.set(v);else await r.delete();
+    if(pend[k]===v)delete pend[k]}cache();if(Object.keys(pend).length)setTimeout(flush,50)}
+  catch(e){net('Gardé sur ce téléphone. J\'enregistre en ligne dès que ça repasse.',5000);setTimeout(flush,20000)}
+  busy=false;
+}
+
+const H=()=>S.hist.base||{seances:[],activites:[],matins:[],poids:[],douleurs:[],max:{},terrain:0};
+const R=()=>({kcal:2500,obj:80,...(S.reg.app||{})});
+const max=()=>Object.fromEntries(Object.entries(H().max).map(([k,v])=>[k,v.v]));
+const poidsL=()=>{const o={};H().poids.forEach(p=>o[p.d]=p.kg);Object.values(S.matin).forEach(m=>{if(m.kg)o[m.d]=m.kg});return Object.entries(o).map(([d,kg])=>({d,kg})).sort((a,b)=>a.d<b.d?-1:1)};
+const poids=()=>poidsL().at(-1)?.kg||80;
+const laps=id=>id&&S.hist.muscu?.s?.[id]||null;
+const tonne=id=>{const G=laps(id);return G?G.reduce((a,[,l])=>a+l.reduce((p,x)=>p+x[0]*x[1],0),0):null};
+const tonL=()=>(coros().acts||[]).filter(a=>a.a==='Muscu'&&laps(a.id)).map(a=>({d:a.d,v:tonne(a.id),id:a.id})).sort((a,b)=>a.d<b.d?-1:1);
+const tonP=(a,b)=>tonL().filter(x=>x.d>a&&x.d<=b).reduce((p,x)=>p+x.v,0); // jours après a, jusqu'à b compris
+let _se=null;
+function seances(){ // historique ASC + saisies ici ; la montre n'apporte que la durée, la FC et le nombre de séries
+  if(_se)return _se;
+  const l=H().seances.map(s=>({...s}));
+  Object.values(S.seance).forEach(s=>{const i=l.findIndex(x=>x.w===s.w&&x.j===s.j&&s.j!=null);const n={...s,ici:true,ua:s.rpe&&s.min?s.rpe*s.min:null};if(i>=0)l[i]={...l[i],...n};else l.push(n)});
+  const f=fusion(l,(coros().acts||[]).filter(a=>a.a==='Muscu'));
+  return _se=f}
+const coros=()=>S.hist.coros||{};
+const acts=()=>{const l=[...H().activites,...Object.values(S.act)].map(x=>({...x}));(coros().acts||[]).filter(a=>a.a!=='Muscu').forEach(m=>{const i=l.findIndex(x=>x.d===m.d&&x.a===m.a);if(i<0)l.push({...m,montre:true});else l[i]={...m,...Object.fromEntries(Object.entries(l[i]).filter(([,v])=>v!=null))}});return l.sort((a,b)=>a.d<b.d?-1:1)};
+const faite=(w,j)=>seances().some(s=>s.w===w&&s.j===j);
+const REPOS=i=>i%7===3||i%7===6,apres=i=>{do i++;while(REPOS(i));return i};
+let _pl=null;
+function place(){if(_pl)return _pl;const l=seances(),v=l.filter(s=>s.j!=null&&!REPOS(s.j));if(!v.length)return{n:56,hier:false};
+  const L=v.reduce((a,s)=>s.w*7+s.j>=a.w*7+a.j?s:a);const n=apres(L.w*7+L.j);
+  return _pl={n,hier:l.some(s=>s.d===jour(auj(),-1))}}
+function suivante(){const{n}=place();return{w:Math.min(18,Math.floor(n/7)),j:n%7}}
+const terrainN=()=>H().terrain+Object.values(S.seance).filter(s=>s.terrain).length+1;
+const cle=(w,j,i)=>`${w}-${j}-${i}`;
+const jourDe=(w,j)=>{const J=S.prog['s'+w]?.jours?.[j];return J&&{...J,ex:J.ex.map((e,i)=>{const v=S.reg.var?.[cle(w,j,i)];return v&&e.vars?.some(x=>x[0]===v)?{...e,prevu:e.n,n:v}:{...e,prevu:e.n}})}};
+const forme=m=>Math.round(['som','en','ja','st','en2'].reduce((a,k)=>a+(m[k]||3),0)/5*25-25);
+function douleurs(){const l=[...H().douleurs];Object.values(S.matin).forEach(m=>(m.z||[]).forEach(z=>l.push({d:m.d,z,c:null,i:2})));Object.values(S.seance).forEach(s=>Object.entries(s.dl||{}).forEach(([z,i])=>l.push({d:s.d,z,c:null,i})));return l.filter(x=>ecart(x.d,auj())<=30).sort((a,b)=>a.d<b.d?1:-1)}
+function dernier(){const o={};seances().forEach(s=>(s.ex||[]).forEach(e=>muscles(e.n||'').forEach(m=>o[m]=s.d)));return o}
+function charges(){const o={};seances().forEach(s=>{const k=lundi(s.d);o[k]=o[k]||{ua:0,n:0,sans:0};o[k].n++;s.ua?o[k].ua+=s.ua:o[k].sans++});
+  acts().forEach(a=>{const k=lundi(a.d);o[k]=o[k]||{ua:0,n:0,sans:0};o[k].n++;if(a.rpe&&a.min)o[k].ua+=a.rpe*a.min;else o[k].sans++});return o}
+const repasJ=d=>Object.values(S.repas).filter(r=>r.d===d);
+const tot=l=>l.reduce((a,r)=>({k:a.k+r.k,p:a.p+r.p,g:a.g+r.g,l:a.l+r.l}),{k:0,p:0,g:0,l:0});
+const dc=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2],12).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
+const ago=s=>{const n=ecart(s,auj());return n<=0?"aujourd'hui":n===1?'hier':`il y a ${n} jours`};
+const terrain=()=>false; // plus de séances sprint, haltéro ou cardio dans le programme : ce sont des repos
+const cardio=x=>/Course/.test(x.a)?'Cardio on feet':/Natation|Vélo|Rameur/.test(x.a)?'Cardio off feet':x.a;
+
+const memo=new Map(),plan=d=>S.reg['j'+d]||{};
+const heure=d=>plan(d).heure||R().heure||'matin';
+function progDe(d){ // séance d'aujourd'hui ou d'un jour à venir, null = repos ; un jour mis au repos décale la suite
+  if(d<auj())return null;const f=seances().find(s=>s.d===auj()&&s.j!=null),vue=seances().some(s=>s.d===auj()),{n,hier}=place();
+  let i=f?f.w*7+f.j:!vue&&hier&&REPOS(n-1)?n-1:n;for(let x=auj();x<d;x=jour(x,1))if(REPOS(i)||plan(x).type!=='repos')i++;
+  return i>18*7+5||REPOS(i)?null:{w:Math.floor(i/7),j:i%7}}
+function planJ(d){const p=progDe(d),c=plan(d),type=c.type||(p?TYJ[p.j]:acts().some(x=>x.d===d&&x.min>=20&&/^Cardio/.test(cardio(x)))?'terrain':'repos'),h=heure(d),e=S.hist.empyria;if(!e)return null;
+  const k=JSON.stringify([d,type,h,R().kcal,c.choix||{}]);if(!memo.has(k))memo.set(k,menu(e,d,type,h,R().kcal,c.choix||{}));const m=memo.get(k),q=type==='repos'?null:p;return{...m,lignes:q?m.lignes:m.lignes.filter(x=>x.s!=='S'),d,p:q,h}}
+const regJ=(d,o)=>put('reg','j'+d,{...plan(d),...o});
+const mange=(d,s)=>S.repas['p'+d+s];
+
+function contexte(){const n=suivante(),d14=jour(auj(),-14);return JSON.stringify({aujourdhui:auj(),prochaine_seance:{semaine:n.w,jour:JOURS[n.j],contenu:jourDe(n.w,n.j)?.ex?.map(e=>({nom:e.n,series:e.sr,charge:charge(e,max(),poids(),e.n)?.t||e.ch}))},max:max(),poids:poidsL().slice(-6),seances_14j:seances().filter(s=>s.d>=d14),activites:acts().slice(-4),formes_du_matin:Object.values(S.matin).filter(m=>m.d>=d14).map(m=>({...m,score:forme(m)})),douleurs:douleurs().slice(0,8),tonnage_coros_kg:tonL().slice(-15).map(x=>({d:x.d,kg:Math.round(x.v)})),fatigue:(f=>({niveau:f.n,raisons:f.l.filter(x=>!x.ok).map(x=>x.l+' : '+x.v)}))(fatigue()),montre_coros:{nuits_7j:Object.entries(coros().nuits||{}).filter(([d])=>ecart(d,auj())<7).map(([d,n])=>({d,score:n.s,sommeil_min:n.m,eveil_min:n.e})),vfc_7j:Object.entries(coros().vfc||{}).filter(([d])=>ecart(d,auj())<7).map(([d,v])=>({d,ms:v[0],normale:v[1]+'-'+v[2]})),recuperation:coros().rec,jours_7j:Object.entries(coros().jours||{}).filter(([d])=>ecart(d,auj())<7).map(([d,v])=>({d,fc_repos:v[1],pas:v[2],kcal_actives:v[3],stress_moyen:v[4]}))},repas_du_jour:tot(repasJ(auj())),plan_du_jour:(q=>q&&{type:TYPES[q.type][0],objectif:q.o,repas:q.lignes.filter(x=>x.s!=='S').map(x=>({heure:x.h,repas:NOMP[x.s],kcal:Math.round(x.v[0]),mange:!!mange(auj(),x.s)}))})(planJ(auj())),recettes_empyria_kcal_proteines_par_portion:(S.hist.empyria?.rec||[]).map(x=>{const q=k=>x.ing.reduce((a,i)=>[a[0]+S.hist.empyria.al[i[0]].v[0]*i[2+k]/100,a[1]+S.hist.empyria.al[i[0]].v[1]*i[2+k]/100],[0,0]).map(v=>Math.round(v)).join('/');return x.n+' : petite '+q(0)+', standard '+q(1)+', grande '+q(2)})})}
+async function ask(){
+  if(!sample)return net('Le coach répond dans Claude : touche « Ouvrir le coach ».',6000);
+  if(!U.q.trim())return net('Écris ta question d\'abord.',3000);
+  U.occ='ask';U.a='';draw();
+  U.occ='';draw()}
+async function estime(){
+  if(!U.txt.trim())return net('Écris ce que tu as mangé d\'abord.',3000);
+  if(!sample){U.repas={n:U.txt.slice(0,60),k:'',p:'',g:'',l:''};draw();return net('Calcul indisponible ici : entre les chiffres toi-même.',6000)}
+  U.occ='est';draw();
+  try{const r=await sample.json(`Estime les valeurs nutritionnelles de ce repas avec les valeurs moyennes de la table Ciqual. Les féculents (riz, pâtes) sont pesés cuits sauf précision. Réponds uniquement en JSON : {"n":"nom court du repas, 40 caractères max","k":kcal total,"p":protéines g,"g":glucides g,"l":lipides g,"det":"détail par aliment avec la quantité retenue et ses kcal, en une phrase ; signale toute quantité que tu as supposée"}. Repas : ${U.txt}`);
+    const n=v=>Math.max(0,Math.round(+v||0));U.repas={n:String(r.n||U.txt).slice(0,60),k:n(r.k),p:n(r.p),g:n(r.g),l:n(r.l),det:String(r.det||'')}}
+  catch(e){net('Calcul impossible cette fois. Réessaie ou entre les chiffres toi-même.',5000)}
+  U.occ='';draw()}
+
+function gros(o){let b='';(function f(x){if(typeof x==='string'){if(x.length>b.length&&/^[A-Za-z0-9+/=\s_-]+$/.test(x))b=x}else if(x&&typeof x==='object')Object.values(x).forEach(f)})(o);
+  if(b.length<1000)(function g(x){if(typeof x==='string'&&x.trim()[0]==='{'){try{const y=gros(JSON.parse(x));if(y.length>b.length)b=y}catch(e){}}else if(x&&typeof x==='object')Object.values(x).forEach(g)})(o);return b}
+const lib=()=>window.XLSX?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=ko;document.head.append(s)});
+async function sync(){
+  if(!mcp)return net('Ton classeur se relit depuis Claude. Ouvre la page depuis Claude, connecté à ton compte.',7000);
+  U.occ='sync';draw();
+  try{await lib();const r=await mcp.callTool('Google Drive','download_file_content',{fileId:'',exportMimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const b=gros(r).replace(/-/g,'+').replace(/_/g,'/');const h=lireClasseur(XLSX,b);
+    if(!h.seances.length||!h.max['Front squat'])throw new Error('vide');
+    put('hist','base',h);const d=new Date();put('reg','app',{...R(),sync:d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})});net('Tes données ASC sont à jour.',4000)}
+  catch(e){net('Lecture impossible : tes données d\'avant sont gardées. Détail : '+(e?.code||e?.message||'inconnu'),9000)}
+  U.occ='';draw()}
+
+
+let page,garde,draw,redraw;
+function estim(base){let b=null;const x=Object.values(S.prog).flatMap(p=>p.jours?Object.values(p.jours).flatMap(j=>j.ex):p.ex||[]).filter(e=>e.base===base);
+  Object.values(S.seance).forEach(s=>(s.ex||[]).forEach(e=>{if(!e.kg||!e.reps||e.reps>10)return;const d=x.find(q=>q.n===e.n||q.vars?.some(v=>v[0]===e.n));const V=d?.vars?.find(v=>v[0]===e.n);if(!d||V?.[2]&&V[2]!==base)return;const c=V?.[1]||d.coef||1,v=((d.lest?poids():0)+e.kg)*(e.reps>1?1+e.reps/30:1)/c;if(!b||v>b.v)b={v,d:s.d}}));return b&&b.v>(max()[base]||0)?b:null} // affiché seulement s'il dépasse le max testé
+
+
+let syncC=false;
+async function syncMuscu(){const lu=S.hist.muscu?.s||{},l=(coros().acts||[]).filter(a=>a.a==='Muscu'&&a.id).sort((a,b)=>a.d<b.d?1:-1),av=l.filter(a=>ecart(a.d,auj())<=3),re=l.filter(a=>!lu[a.id]&&!av.includes(a)).slice(0,12),n={};
+  for(const a of[...av,...re]){try{const g=corosSeries(await mcp.callTool('COROS','queryActivityLapData',{labelId:a.id,sportType:402}));if(g)n[a.id]=g}catch(e){if(/denied|permission|consent/i.test(e?.code||''))break}}
+  if(!Object.keys(n).length||Object.entries(n).every(([k,v])=>JSON.stringify(v)===JSON.stringify(lu[k])))return;
+  let c=S.hist.muscu?.s||{};try{const s=await db?.doc('os_hist/muscu').get(),v=s&&(typeof s.data==='function'?s.data():s.data);if(v?.s)c={...v.s,...c}}catch(e){}
+  const ok=new Set(l.slice(0,130).map(a=>a.id));put('hist','muscu',{s:Object.fromEntries(Object.entries({...c,...n}).filter(([k])=>ok.has(k)))})}
+async function syncCoros(auto){
+  if(window.ASCAPP){if(!auto){U.occ='coros';draw()}await ASCAPP.lire(!auto);if(!auto)U.occ='';redraw();return}
+  if(!mcp){if(!auto)net('Coros n\'est pas disponible ici. Ouvre la page depuis Claude, connecté à ton compte.',7000);return}
+  if(syncC||auto&&!coros().maj)return;syncC=true;if(!auto){U.occ='coros';draw()}
+  try{const c0=coros(),n=Math.min(50,Math.max(3,c0.maj?ecart(c0.maj.slice(0,10),auj())+2:50)),j=d=>d.replace(/-/g,''),q=async(t,i)=>corosTexte(await mcp.callTool('COROS',t,i)),d0=j(jour(auj(),-n)),d1=j(auj());
+    const nu=corosNuits(await q('querySleepOverview',{startDate:d0,endDate:d1})),vf=corosVfc(await q('querySleepHrv',{days:7})),jo=corosJours(await q('queryDailyHealthData',{startDate:d0,endDate:d1})),ac=corosActs(await q('querySportRecords',{startDate:d0,endDate:d1,limit:60})),rt=await q('queryEvoLab',{section:'recovery'});
+    if(!Object.keys(nu).length&&!ac.length)throw new Error('réponse vide');
+    const plus=async(t,i,f)=>{try{return f(await q(t,i))}catch(e){return null}},hier=j(jour(auj(),-1)); // détails : une lecture refusée n'empêche pas le reste
+    const ph=await plus('querySleepStages',{startDate:j(jour(auj(),-Math.min(6,n))),endDate:d1},corosPhases),f1=await plus('queryHeartRateTimeSeries',{startDate:hier,endDate:hier},corosFc),f2=await plus('queryHeartRateTimeSeries',{startDate:d1,endDate:d1},corosFc),ev=await plus('queryEvoLab',{section:'overview'},corosEvo);
+    const garde=(o,k)=>Object.fromEntries(Object.entries(o).sort().slice(-k));
+    const ids=new Set(ac.map(a=>a.id)),rec=/Recovery: (\d+)%/.exec(rt);
+    let c=coros();try{const s=await db?.doc('os_hist/coros').get(),v=s&&(typeof s.data==='function'?s.data():s.data);if(v?.nuits&&Object.keys(v.nuits).length>=Object.keys(c.nuits||{}).length)c=v}catch(e){}
+    if(!c.maj&&!window.confirmeCoros){window.confirmeCoros=1;throw new Error('historique pas encore chargé, réessaie dans quelques secondes')}
+    put('hist','coros',{nuits:{...c.nuits,...nu},vfc:{...c.vfc,...vf},jours:{...c.jours,...jo},ph:garde({...c.ph,...ph},14),fc:garde({...c.fc,...(f1?{[f1.d]:f1.v}:{}),...(f2?{[f2.d]:f2.v}:{})},3),evo:ev?.vo2?ev:c.evo||null,acts:[...(c.acts||[]).filter(a=>!ids.has(a.id)),...ac],rec:rec?+rec[1]:c.rec??null,maj:auj()+' '+new Date().toTimeString().slice(0,5)});
+    await syncMuscu();if(!auto)net('Ta Coros est à jour.',3500)}
+  catch(e){if(!auto)net('Coros n\'a pas répondu : tes dernières données sont gardées. Détail : '+(e?.code||e?.message||'inconnu'),8000)}
+  syncC=false;if(!auto)U.occ='';redraw()}
