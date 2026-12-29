@@ -150,7 +150,7 @@ nav{background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}n
 .ch button,main>.ch button:not([aria-pressed=true]),.act button:not(.cr):not([aria-pressed=true]){background:var(--soft);font-weight:400;border-color:var(--line)}.ch [aria-pressed=true],.sc [aria-pressed=true],.seg [aria-pressed=true],.sch [aria-pressed=true],.bande [aria-pressed=true]{background:rgba(255,255,255,.94)!important;color:#101316!important;font-weight:500!important}
 .seg{background:var(--soft)}.seg button{min-height:40px;font-size:14.5px}
 .ig{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.ent{align-items:center!important;flex-direction:row!important;justify-content:flex-start!important;gap:13px!important}.ent>div{flex:1}.ent b{display:block;font-weight:500;font-size:21px;line-height:1.2}.ent small{font-size:14.5px;color:var(--mut)}.av1{width:54px;height:54px;border-radius:50%;background:center/cover;border:2px solid rgba(255,255,255,.9);flex:none}.rd{width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--soft)}
+.ent{align-items:center!important;flex-direction:row!important;justify-content:flex-start!important;gap:13px!important}.ent>div{flex:1}.ent b{display:block;font-weight:500;font-size:21px;line-height:1.2}.ent small{font-size:14.5px;color:var(--mut)}.av1{width:54px;height:54px;border-radius:50%;background:center/cover;border:2px solid rgba(255,255,255,.9);flex:none}.rdb{width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--soft)}
 .xl{font-weight:200;font-size:104px;line-height:.9;letter-spacing:-.035em;color:var(--jo);white-space:nowrap}.xl small{font-size:.27em;font-weight:400;letter-spacing:0;color:#fff;margin-left:.22em}.xl .hx{margin:0 .12em}.hero{padding:12px 4px 2px}.hero p{font-size:21px;font-weight:500;margin-top:11px;line-height:1.25}.hero .m{font-size:15px;margin-top:3px}
 .duoh{display:grid;gap:14px}.tr3.vals{grid-template-columns:repeat(3,minmax(0,1fr))}.vals button{text-align:left;background:var(--glass);border-radius:17px;padding:11px 12px}.vals b{display:block;font-size:21px;font-weight:400;white-space:nowrap}
 .deux{margin:0;gap:10px}.wb,.wb:not(:disabled):not(.ok){background:rgba(255,255,255,.94);border-radius:20px;border-color:transparent;color:#101316;min-height:74px}.wb b{font-weight:500}.wb i{border-width:1.5px;font-weight:500}.wb.ok,.wb:disabled{background:var(--glass)!important;color:#fff!important;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}.wb.ok i{background:#fff;color:#101316}
@@ -180,10 +180,19 @@ nav{background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}n
 .cal>b{font-size:13px;font-weight:400}.ev .m{font-size:13px}
 .chg .big.lib2{font-size:27px!important;font-weight:400;letter-spacing:0;color:#fff!important}.wb:not(.ok):not(:disabled) .m{color:#4a4f55}.sch button:not([aria-pressed=true]){background:var(--soft)!important}
 
+/* écran d'ouverture */
+#bv{justify-content:space-between;padding:calc(13vh + env(safe-area-inset-top)) 24px calc(9vh + env(safe-area-inset-bottom));background:linear-gradient(rgba(6,8,10,.5),rgba(6,8,10,.12) 42%,rgba(6,8,10,.82)),var(--photo,none) center/cover #07090b}
+#bv .rd{width:min(46vw,200px);flex:none}#bv .rd::after{inset:-9px;border-width:1.5px;border-color:rgba(255,255,255,.7);background:none}
+#bv .nm{margin-top:auto;display:grid;justify-items:center}#bv p{margin:0;font-size:19px;letter-spacing:0;color:rgba(255,255,255,.86)}
+#bv b{font-weight:200;font-size:clamp(74px,22vw,104px);line-height:1.02;letter-spacing:-.04em;color:#fff}#bv .nm span{font-size:16px;color:var(--jo);margin-top:8px;animation:bvt .7s both ease-out .85s}
+#bv u{height:2px;width:min(52vw,220px);margin-top:34px;background:rgba(255,255,255,.22)}#bv u i{background:#fff}
+@media(max-height:560px){#bv{padding-block:26px}#bv .rd{width:120px}#bv b{font-size:58px}#bv u{margin-top:16px}}
+@media(max-width:700px){.tag.rp{display:none!important}}
+
 </style>
 </head>
 <body>
-<div id="bv"><div class="rd"><img src="logo-asc.png" alt="ASC, Arnaud Strength &amp; Conditioning"></div><p>Bienvenue</p><b id="bvn">&nbsp;</b><u><i></i></u></div>
+<div id="bv"><div class="rd"><img src="logo-asc.png" alt="ASC, Arnaud Strength &amp;amp; Conditioning"></div><div class="nm"><p>Bienvenue</p><b id="bvn">&nbsp;</b><span id="bvd"></span></div><u><i></i></u></div>
 <div id="fond"><div></div><div></div></div>
 <div id="shell"><nav id="nav" aria-label="Pages"></nav><main id="app"><header><div><p class="k">ASC Athlète</p><h1>Chargement <span>de tes données.</span></h1></div></header></main></div>
 <div id="dlg"></div><div id="tip" aria-hidden="true"></div><div id="net" role="status"></div>

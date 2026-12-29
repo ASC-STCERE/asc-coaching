@@ -6,6 +6,7 @@ const acces=lire('asc_acces'),alerte=(t,p)=>{const c=$i('cle');c.children[0].tex
 if(!acces)alerte('Ton lien personnel manque','Ouvre l\'app une première fois avec le lien complet.');
 let base=lire('asc_base')||{},moi=lire('asc_moi')||{},aEnvoyer=lire('asc_envoi')||{},ec={},vu=0;
 if(base.prenom)$i('bvn').textContent=base.prenom;
+{const d=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});$i('bvd').textContent=d[0].toUpperCase()+d.slice(1)}
 const vue=c=>{const o={...(base[c]||{})},p=moi[c]||{};for(const k in p)if(p[k]&&p[k].v!=null)o[k]=p[k].v;else delete o[k];return o};
 const envoi=c=>(ec[c]||[]).forEach(f=>f({metadata:{fromCache:false},docs:Object.entries(vue(c)).map(([id,v])=>({id,data:()=>v}))}));
 const regle=()=>{const p=base.plan;if(p){PROT=p.prot;LIP=p.lip;EXCLUS=p.exclus||[]}};

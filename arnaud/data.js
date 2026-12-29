@@ -40,22 +40,33 @@ function seances(){ // historique ASC + saisies ici ; la montre n'apporte que la
   const l=H().seances.map(s=>({...s}));
   Object.values(S.seance).forEach(s=>{const i=l.findIndex(x=>x.w===s.w&&x.j===s.j&&s.j!=null);const n={...s,ici:true,ua:s.rpe&&s.min?s.rpe*s.min:null};if(i>=0)l[i]={...l[i],...n};else l.push(n)});
   brouillons(l).forEach(b=>l.push(b));
-  const f=fusion(l,(coros().acts||[]).filter(a=>a.a==='Muscu'));
+  const f=relie(l,(coros().acts||[]).filter(a=>a.a==='Muscu'));
   return _se=f}
 const coros=()=>S.hist.coros||{};
 const acts=()=>{const l=[...H().activites,...Object.values(S.act)].map(x=>({...x}));(coros().acts||[]).filter(a=>a.a!=='Muscu').forEach(m=>{const i=l.findIndex(x=>x.d===m.d&&x.a===m.a);if(i<0)l.push({...m,montre:true});else l[i]={...m,...Object.fromEntries(Object.entries(l[i]).filter(([,v])=>v!=null))}});return l.sort((a,b)=>a.d<b.d?-1:1)};
 const faite=(w,j)=>seances().some(s=>s.w===w&&s.j===j);
 const REPOS=i=>i%7===3||i%7===6,apres=i=>{do i++;while(REPOS(i));return i};
 let _pl=null;
-function place(){if(_pl)return _pl;const l=seances(),v=l.filter(s=>s.j!=null&&!REPOS(s.j));if(!v.length)return{n:56,hier:false};
-  const L=v.reduce((a,s)=>s.w*7+s.j>=a.w*7+a.j?s:a);const n=apres(L.w*7+L.j);
-  return _pl={n,hier:l.some(s=>s.d===jour(auj(),-1))}}
-function suivante(){const{n}=place();return{w:Math.min(18,Math.floor(n/7)),j:n%7}}
+const DEB='2026-11-02'; // lundi de la semaine 1
+const pauses=()=>S.reg.cal?.p||[]; // [semaine, nombre de semaines de décalage à partir d'elle]
+const lunS=w=>jour(DEB,7*(w-1+pauses().reduce((a,[k,n])=>a+(w>=k?n:0),0)));
+const calS=(w,j)=>jour(lunS(w),j);
+const semD=d=>{for(let w=1;w<=18;w++){const n=ecart(lunS(w),d);if(n>=0&&n<7)return{w,j:n}}return null}; // null : semaine de pause ou programme fini
+const semC=()=>semD(auj())?.w??(auj()<DEB?1:Array.from({length:18},(_,i)=>i+1).filter(w=>lunS(w)<=auj()).at(-1)||1);
+const dateS=s=>{if(s.j==null||!s.w||REPOS(s.j))return s.d;const c=calS(s.w,s.j);return s.d<c?s.d:c}; // faite en avance : sa vraie date, sinon son jour du programme
+function relie(l,mus){const li=[...mus].sort((a,b)=>a.d<b.d?-1:1).map(x=>({...x})),out=[],reste=[];
+  const pose=(s,m)=>{if(m){m.pris=1;const min=s.min||m.min;out.push({...s,cid:m.id,min,ua:s.rpe&&min?s.rpe*min:null,fc:m.fc,sets:m.sets})}else out.push(s)};
+  l.forEach(s=>{const q={...s,note:s.d,d:dateS(s)};if(s.terrain||s.remplace)return out.push(q);const m=li.find(x=>!x.pris&&x.d===q.d);m?pose(q,m):reste.push(q)});
+  reste.forEach(s=>pose(s,s.note>s.d?li.filter(x=>!x.pris&&x.d>s.d&&x.d<=s.note&&!(z=>z&&!REPOS(z.j)&&!l.some(k=>k.w===z.w&&k.j===z.j))(semD(x.d))).at(-1):s.j==null?li.filter(x=>!x.pris&&x.d<=s.d&&ecart(x.d,s.d)<=3).at(-1):null));
+  li.filter(x=>!x.pris).forEach(m=>{const z=semD(m.d),p=z&&!REPOS(z.j)&&!out.some(s=>s.w===z.w&&s.j===z.j)&&!out.some(s=>s.d===m.d&&s.montre)?z:null;out.push({cid:m.id,d:m.d,ty:'Muscu',montre:true,brouillon:!!p&&ecart(m.d,auj())<=4,j:p?p.j:null,w:p?p.w:null,ex:[],min:m.min,fc:m.fc,sets:m.sets,ua:null,rpe:null})});
+  return out.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:((a.w||0)*7+(a.j||0))-((b.w||0)*7+(b.j||0)))}
+function suivante(){for(let i=0,d=auj();i<140;i++,d=jour(d,1)){const z=semD(d);if(z&&!REPOS(z.j)&&!faite(z.w,z.j)&&plan(d).type!=='repos')return z}return{w:18,j:5}}
+const retard=()=>{const z=semD(auj());return z?[0,1,2,4,5].filter(j=>j<z.j&&!faite(z.w,j)).map(j=>({w:z.w,j})):[]};
 const terrainN=()=>H().terrain+Object.values(S.seance).filter(s=>s.terrain).length+1;
 const cle=(w,j,i)=>`${w}-${j}-${i}`;
 const jourDe=(w,j)=>{const J=S.prog['s'+w]?.jours?.[j];return J&&{...J,ex:J.ex.map((e,i)=>{const v=S.reg.var?.[cle(w,j,i)];return v&&e.vars?.some(x=>x[0]===v)?{...e,prevu:e.n,n:v}:{...e,prevu:e.n}})}};
 const forme=m=>Math.round(['som','en','ja','st','en2'].reduce((a,k)=>a+(m[k]||3),0)/5*25-25);
-function douleurs(){const l=[...H().douleurs];Object.values(S.matin).forEach(m=>(m.z||[]).forEach(z=>l.push({d:m.d,z,c:null,i:2})));Object.values(S.seance).forEach(s=>Object.entries(s.dl||{}).forEach(([z,i])=>l.push({d:s.d,z,c:null,i})));return l.filter(x=>ecart(x.d,auj())<=30).sort((a,b)=>a.d<b.d?1:-1)}
+function douleurs(){const l=[...H().douleurs];Object.values(S.matin).forEach(m=>(m.z||[]).forEach(z=>l.push({d:m.d,z,c:null,i:2})));Object.values(S.seance).forEach(s=>Object.entries(s.dl||{}).forEach(([z,i])=>l.push({d:dateS(s),z,c:null,i})));return l.filter(x=>ecart(x.d,auj())<=30).sort((a,b)=>a.d<b.d?1:-1)}
 function dernier(){const o={};seances().forEach(s=>(s.ex||[]).forEach(e=>muscles(e.n||'').forEach(m=>o[m]=s.d)));return o}
 function charges(){const o={};seances().forEach(s=>{const k=lundi(s.d);o[k]=o[k]||{ua:0,n:0,sans:0};o[k].n++;s.ua?o[k].ua+=s.ua:o[k].sans++});
   acts().forEach(a=>{const k=lundi(a.d);o[k]=o[k]||{ua:0,n:0,sans:0};o[k].n++;if(a.rpe&&a.min)o[k].ua+=a.rpe*a.min;else o[k].sans++});return o}
@@ -68,10 +79,7 @@ const cardio=x=>/Course/.test(x.a)?'Cardio on feet':/Natation|Vélo|Rameur/.test
 
 const memo=new Map(),plan=d=>S.reg['j'+d]||{};
 const heure=d=>plan(d).heure||R().heure||'matin';
-function progDe(d){ // séance d'aujourd'hui ou d'un jour à venir, null = repos ; un jour mis au repos décale la suite
-  if(d<auj())return null;const f=seances().find(s=>s.d===auj()&&s.j!=null),vue=seances().some(s=>s.d===auj()),{n,hier}=place();
-  let i=f?f.w*7+f.j:!vue&&hier&&REPOS(n-1)?n-1:n;for(let x=auj();x<d;x=jour(x,1))if(REPOS(i)||plan(x).type!=='repos')i++;
-  return i>18*7+5||REPOS(i)?null:{w:Math.floor(i/7),j:i%7}}
+function progDe(d){if(d<auj()||plan(d).type==='repos')return null;const z=semD(d);return z&&!REPOS(z.j)?z:null}
 function planJ(d){const p=progDe(d),c=plan(d),type=c.type||(p?TYJ[p.j]:acts().some(x=>x.d===d&&x.min>=20&&/^Cardio/.test(cardio(x)))?'terrain':'repos'),h=heure(d),e=S.hist.empyria;if(!e)return null;
   const k=JSON.stringify([d,type,h,R().kcal,c.choix||{}]);if(!memo.has(k))memo.set(k,menu(e,d,type,h,R().kcal,c.choix||{}));const m=memo.get(k),q=type==='repos'?null:p;return{...m,lignes:q?m.lignes:m.lignes.filter(x=>x.s!=='S'),d,p:q,h}}
 const regJ=(d,o)=>put('reg','j'+d,{...plan(d),...o});
@@ -108,7 +116,7 @@ async function sync(){
 
 let page,garde,draw,redraw;
 function estim(base){let b=null;const x=Object.values(S.prog).flatMap(p=>p.jours?Object.values(p.jours).flatMap(j=>j.ex):p.ex||[]).filter(e=>e.base===base);
-  Object.values(S.seance).forEach(s=>(s.ex||[]).forEach(e=>{if(!e.kg||!e.reps||e.reps>10)return;const d=x.find(q=>q.n===e.n||q.vars?.some(v=>v[0]===e.n));const V=d?.vars?.find(v=>v[0]===e.n);if(!d||V?.[2]&&V[2]!==base)return;const c=V?.[1]||d.coef||1,v=((d.lest?poids():0)+e.kg)*(e.reps>1?1+e.reps/30:1)/c;if(!b||v>b.v)b={v,d:s.d}}));const m=max()[base]||0;return b&&b.v>m&&b.v<=m*1.2?b:null} // affiché seulement s'il dépasse le max testé
+  Object.values(S.seance).forEach(s=>(s.ex||[]).forEach(e=>{if(!e.kg||!e.reps||e.reps>10)return;const d=x.find(q=>q.n===e.n||q.vars?.some(v=>v[0]===e.n));const V=d?.vars?.find(v=>v[0]===e.n);if(!d||V?.[2]&&V[2]!==base)return;const c=V?.[1]||d.coef||1,v=((d.lest?poids():0)+e.kg)*(e.reps>1?1+e.reps/30:1)/c;if(!b||v>b.v)b={v,d:dateS(s)}}));const m=max()[base]||0;return b&&b.v>m&&b.v<=m*1.2?b:null} // affiché seulement s'il dépasse le max testé
 
 
 let syncC=false;
