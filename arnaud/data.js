@@ -21,7 +21,10 @@ async function flush(){
   busy=false;
 }
 
-const H=()=>S.hist.base||{seances:[],activites:[],matins:[],poids:[],douleurs:[],max:{},terrain:0};
+let _h=null;
+const H=()=>{const b=S.hist.base||{seances:[],activites:[],matins:[],poids:[],douleurs:[],max:{},maxh:{},terrain:0},t=S.reg.tests?.l;if(!t?.length)return b;if(_h&&_h.b===b&&_h.t===t)return _h.r;
+  const mh={};for(const k in b.max||{})mh[k]=[...(b.maxh?.[k]||[b.max[k]])];t.forEach(x=>(mh[x.t]=mh[x.t]||[]).push({v:x.v,d:x.d,id:x.id}));const mx={...b.max};for(const k in mh){mh[k].sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:(p.id?1:0)-(q.id?1:0));mx[k]={v:mh[k].at(-1).v,d:mh[k].at(-1).d}}
+  _h={b,t,r:{...b,max:mx,maxh:mh}};return _h.r}; // le dernier test noté règle les charges
 const R=()=>({kcal:2500,obj:80,...(S.reg.app||{})});
 const max=()=>Object.fromEntries(Object.entries(H().max).map(([k,v])=>[k,v.v]));
 const poidsL=()=>{const o={};H().poids.forEach(p=>o[p.d]=p.kg);Object.values(S.matin).forEach(m=>{if(m.kg)o[m.d]=m.kg});return Object.entries(o).map(([d,kg])=>({d,kg})).sort((a,b)=>a.d<b.d?-1:1)};
@@ -31,10 +34,12 @@ const tonne=id=>{const G=laps(id);return G?G.reduce((a,[,l])=>a+l.reduce((p,x)=>
 const tonL=()=>(coros().acts||[]).filter(a=>a.a==='Muscu'&&laps(a.id)).map(a=>({d:a.d,v:tonne(a.id),id:a.id})).sort((a,b)=>a.d<b.d?-1:1);
 const tonP=(a,b)=>tonL().filter(x=>x.d>a&&x.d<=b).reduce((p,x)=>p+x.v,0); // jours après a, jusqu'à b compris
 let _se=null;
+const brouillons=l=>Object.entries(S.reg).flatMap(([k,b])=>{const m=/^l(\d+)-(\d+)$/.exec(k);if(!m||!b?.ex||!b.d||b.d>=auj())return[];const w=+m[1],j=+m[2],n=b.ex.filter(e=>e.ok).length;if(!n||l.some(s=>s.w===w&&s.j===j))return[];if(n<b.ex.length/2&&!(coros().acts||[]).some(a=>a.a==='Muscu'&&a.d===b.d))return[];return[{w,j,d:b.d,ty:S.prog['s'+w]?.jours?.[j]?.s||'',ok:null,rpe:null,min:null,ua:null,ex:b.ex.map(e=>({...e,r:null,f:null})),brouillon:true}]});
 function seances(){ // historique ASC + saisies ici ; la montre n'apporte que la durée, la FC et le nombre de séries
   if(_se)return _se;
   const l=H().seances.map(s=>({...s}));
   Object.values(S.seance).forEach(s=>{const i=l.findIndex(x=>x.w===s.w&&x.j===s.j&&s.j!=null);const n={...s,ici:true,ua:s.rpe&&s.min?s.rpe*s.min:null};if(i>=0)l[i]={...l[i],...n};else l.push(n)});
+  brouillons(l).forEach(b=>l.push(b));
   const f=fusion(l,(coros().acts||[]).filter(a=>a.a==='Muscu'));
   return _se=f}
 const coros=()=>S.hist.coros||{};
@@ -103,7 +108,7 @@ async function sync(){
 
 let page,garde,draw,redraw;
 function estim(base){let b=null;const x=Object.values(S.prog).flatMap(p=>p.jours?Object.values(p.jours).flatMap(j=>j.ex):p.ex||[]).filter(e=>e.base===base);
-  Object.values(S.seance).forEach(s=>(s.ex||[]).forEach(e=>{if(!e.kg||!e.reps||e.reps>10)return;const d=x.find(q=>q.n===e.n||q.vars?.some(v=>v[0]===e.n));const V=d?.vars?.find(v=>v[0]===e.n);if(!d||V?.[2]&&V[2]!==base)return;const c=V?.[1]||d.coef||1,v=((d.lest?poids():0)+e.kg)*(e.reps>1?1+e.reps/30:1)/c;if(!b||v>b.v)b={v,d:s.d}}));return b&&b.v>(max()[base]||0)?b:null} // affiché seulement s'il dépasse le max testé
+  Object.values(S.seance).forEach(s=>(s.ex||[]).forEach(e=>{if(!e.kg||!e.reps||e.reps>10)return;const d=x.find(q=>q.n===e.n||q.vars?.some(v=>v[0]===e.n));const V=d?.vars?.find(v=>v[0]===e.n);if(!d||V?.[2]&&V[2]!==base)return;const c=V?.[1]||d.coef||1,v=((d.lest?poids():0)+e.kg)*(e.reps>1?1+e.reps/30:1)/c;if(!b||v>b.v)b={v,d:s.d}}));const m=max()[base]||0;return b&&b.v>m&&b.v<=m*1.2?b:null} // affiché seulement s'il dépasse le max testé
 
 
 let syncC=false;
