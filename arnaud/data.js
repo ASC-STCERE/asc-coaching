@@ -41,9 +41,10 @@ function seances(){ // historique ASC + saisies ici ; la montre n'apporte que la
   Object.values(S.seance).forEach(s=>{const i=l.findIndex(x=>x.w===s.w&&x.j===s.j&&s.j!=null);const n={...s,ici:true,ua:s.rpe&&s.min?s.rpe*s.min:null};if(i>=0)l[i]={...l[i],...n};else l.push(n)});
   brouillons(l).forEach(b=>l.push(b));
   const f=relie(l,(coros().acts||[]).filter(a=>a.a==='Muscu'));
+  f.forEach((s,i)=>{const r=s.montre&&s.cid&&S.act['c'+s.cid];if(r?.rpe)f[i]={...s,rpe:r.rpe,fm:r.fm,fn:r.fn,c:r.c,ua:s.min?r.rpe*s.min:null,brouillon:false,retour:1}});
   return _se=f}
 const coros=()=>S.hist.coros||{};
-const acts=()=>{const l=[...H().activites,...Object.values(S.act)].map(x=>({...x}));(coros().acts||[]).filter(a=>a.a!=='Muscu').forEach(m=>{const i=l.findIndex(x=>x.d===m.d&&x.a===m.a);if(i<0)l.push({...m,montre:true});else l[i]={...m,...Object.fromEntries(Object.entries(l[i]).filter(([,v])=>v!=null))}});return l.sort((a,b)=>a.d<b.d?-1:1)};
+const acts=()=>{const l=[...H().activites,...Object.values(S.act).filter(x=>x.a!=='Muscu')].map(x=>({...x})),pr=new Set();(coros().acts||[]).filter(a=>a.a!=='Muscu').forEach(m=>{let i=l.findIndex(x=>x.cid&&x.cid===m.id);if(i<0)i=l.findIndex((x,k)=>!x.cid&&!pr.has(k)&&x.d===m.d&&x.a===m.a);if(i>=0)pr.add(i);if(i<0){l.push({...m,cid:m.id,montre:true});pr.add(l.length-1)}else l[i]={...m,...Object.fromEntries(Object.entries(l[i]).filter(([,v])=>v!=null))}});return l.sort((a,b)=>a.d<b.d?-1:1)};
 const faite=(w,j)=>seances().some(s=>s.w===w&&s.j===j);
 const REPOS=i=>i%7===3||i%7===6,apres=i=>{do i++;while(REPOS(i));return i};
 let _pl=null;
@@ -83,10 +84,13 @@ function serAd(sr,n,four){const m=/^(\d+)(?:-(\d+))?( ×.*)$/.exec(sr||'');if(!m
 const exAd=(e,n)=>{if(!n||!e.base||e.tst)return e;const four=e.pct?.length>1,sr=serAd(e.sr,n,four||!e.pct);return sr===e.sr&&!four?e:{...e,sr,sr0:e.sr,pct0:e.pct,...(four?{pct:[Math.min(...e.pct)]}:{}),ad:n}};
 const jourDe=(w,j,sans)=>{const J=S.prog['s'+w]?.jours?.[j],n=sans?null:adS(w,j)?.n;return J&&{...J,ex:J.ex.map((e,i)=>{const v=S.reg.var?.[cle(w,j,i)];return exAd(v&&e.vars?.some(x=>x[0]===v)?{...e,w,prevu:e.n,n:v}:{...e,w,prevu:e.n},n)})}};
 const forme=m=>Math.round(['som','en','ja','st','en2'].reduce((a,k)=>a+(m[k]||3),0)/5*25-25);
-function douleurs(){const l=[...H().douleurs];Object.values(S.matin).forEach(m=>(m.z||[]).forEach(z=>l.push({d:m.d,z,c:null,i:2})));Object.values(S.seance).forEach(s=>Object.entries(s.dl||{}).forEach(([z,i])=>l.push({d:dateS(s),z,c:null,i})));return l.filter(x=>ecart(x.d,auj())<=30).sort((a,b)=>a.d<b.d?1:-1)}
+function douleurs(){const l=[...H().douleurs];Object.values(S.matin).forEach(m=>(m.z||[]).forEach(z=>l.push({d:m.d,z,c:null,i:2})));Object.values(S.seance).forEach(s=>Object.entries(s.dl||{}).forEach(([z,i])=>l.push({d:dateS(s),z,c:null,i})));Object.values(S.act).forEach(s=>Object.entries(s.dl||{}).forEach(([z,i])=>l.push({d:s.d,z,c:null,i})));return l.filter(x=>ecart(x.d,auj())<=30).sort((a,b)=>a.d<b.d?1:-1)}
 function dernier(){const o={};seances().forEach(s=>(s.ex||[]).forEach(e=>muscles(e.n||'').forEach(m=>o[m]=s.d)));return o}
 function charges(){const o={};seances().forEach(s=>{const k=lundi(s.d);o[k]=o[k]||{ua:0,n:0,sans:0};o[k].n++;s.ua?o[k].ua+=s.ua:o[k].sans++});
-  acts().forEach(a=>{const k=lundi(a.d);o[k]=o[k]||{ua:0,n:0,sans:0};o[k].n++;if(a.rpe&&a.min)o[k].ua+=a.rpe*a.min;else o[k].sans++});return o}
+  acts().forEach(a=>{const k=lundi(a.d);o[k]=o[k]||{ua:0,n:0,sans:0};o[k].n++;if(uaA(a))o[k].ua+=uaA(a);else o[k].sans++});return o}
+// Charge d'une activité : durée × effort noté, sinon effort estimé d'après la FC moyenne (part de 220 − âge)
+const effE=a=>{if(!a.fc)return null;const n=S.reg.profil?.ne||'1990-01-01',p=a.fc/(220-(+a.d.slice(0,4)-+n.slice(0,4)));return p<.6?2:p<.7?3:p<.8?5:p<.9?7:9};
+const uaA=a=>a.min?(a.rpe||effE(a)||0)*a.min:0;
 const repasJ=d=>Object.values(S.repas).filter(r=>r.d===d);
 const tot=l=>l.reduce((a,r)=>({k:a.k+r.k,p:a.p+r.p,g:a.g+r.g,l:a.l+r.l}),{k:0,p:0,g:0,l:0});
 const dc=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2],12).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
