@@ -72,7 +72,7 @@ const TYW=(w,j)=>S.prog['s'+w]?.jours?.[j]?.t||TY0[j],TY0=['Lower','Push','Pull'
 const pdsA=d=>poidsL().filter(p=>p.d<=d).at(-1)?.kg||poids(),saisi=(w,j,i)=>(S.seance[`s${w}-${j}`]||S.reg[`l${w}-${j}`])?.ex?.[i]||{};
 // Max d'un exercice pour la semaine w de Hammer & Hoss : tests faits à partir de la fin de HOSS, puis recalcul chaque semaine avec la meilleure série
 function maxHH(e,w){const de=calS(18,6),ev=(H().maxh?.[e.base]||[]).filter(t=>(t.d>=de||/^tw/.test(t.id||''))&&t.d<=calS(w,6)).map(t=>({d:t.d,v:t.v,t:1}));
-  if(e.pr)for(let k=20;k<w;k++)Object.entries(S.prog['s'+k]?.jours||{}).forEach(([j,J])=>J.ex.forEach((q,i)=>{if(!q.pr||q.base!==e.base)return;const x=saisi(k,+j,i),ad=!!adS(k,+j);if(x.kg==null||!x.reps)return;const c=calS(k,+j);ev.push({d:c,w:k,ad,v:((q.lest?pdsA(c):0)+x.kg)*(1+x.reps/30)})}));
+  if(e.pr)for(let k=20;k<w;k++)Object.entries(S.prog['s'+k]?.jours||{}).forEach(([j,J])=>J.ex.forEach((q,i)=>{if(!q.pr||q.base!==e.base||S.reg.var?.[cle(k,+j,i)])return;const x=saisi(k,+j,i),ad=!!adS(k,+j);if(x.kg==null||!x.reps)return;const c=calS(k,+j);ev.push({d:c,w:k,ad,v:((q.lest?pdsA(c):0)+x.kg)*(1+x.reps/30)})}));
   let m=null,bad=null;ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.t||0)-(b.t||0)).forEach(x=>{if(x.ad&&m&&x.v<m.v)return;if(!x.t&&(x.v<20||x.v>450||m&&(x.v<m.v*.75||x.v>m.v*1.25)))bad=x;else{m=x;bad=null}});return m&&{...m,bad}}
 function CH(e,M){if(!e.hh)return charge(e,M||max(),poids(),e.n);const m=maxHH(e,e.w);if(!m)return null;const k=e.pct.map(p=>r25(m.v*p-(e.lest?poids():0))),u=[...new Set(k)],f=l=>l.map(x=>fr(Math.abs(x))).join('–')+' kg';
   const t=!e.lest?f(u):u.every(x=>x>=0)?(u.at(-1)?'lest '+f(u):'poids du corps'):u.every(x=>x<=0)?'assistance '+f(u):`assistance ${f([u[0]])} à lest ${f([u.at(-1)])}`;
@@ -81,8 +81,8 @@ function CH(e,M){if(!e.hh)return charge(e,M||max(),poids(),e.n);const m=maxHH(e,
 const adS=(w,j)=>{const a=S.reg['ad'+w+'-'+j];return a&&(a.d===auj()||S.seance[`s${w}-${j}`]||S.reg[`l${w}-${j}`]?.d===a.d)?a:null};
 function serAd(sr,n,four){const m=/^(\d+)(?:-(\d+))?( ×.*)$/.exec(sr||'');if(!m)return sr;const a=+m[1],b=m[2]&&+m[2];if(n==='moyen')return four||!b?sr:a+m[3];
   if(a===1&&!b)return sr.replace(/puis (\d+) ×/,(q,x)=>x>1?`puis ${x-1} ×`:q);const a2=Math.max(1,a-1);return(four&&b?a2+'-'+(b-1):a2)+m[3]}
-const exAd=(e,n)=>{if(!n||!e.base||e.tst)return e;const four=e.pct?.length>1,sr=serAd(e.sr,n,four||!e.pct);return sr===e.sr&&!four?e:{...e,sr,sr0:e.sr,pct0:e.pct,...(four?{pct:[Math.min(...e.pct)]}:{}),ad:n}};
-const jourDe=(w,j,sans)=>{const J=S.prog['s'+w]?.jours?.[j],n=sans?null:adS(w,j)?.n;return J&&{...J,ex:J.ex.map((e,i)=>{const v=S.reg.var?.[cle(w,j,i)];return exAd(v&&e.vars?.some(x=>x[0]===v)?{...e,w,prevu:e.n,n:v}:{...e,w,prevu:e.n},n)})}};
+const exAd=(e,n)=>{if(!n||!(e.base||e.base0)||e.tst)return e;const four=e.pct?.length>1,sr=serAd(e.sr,n,four||!e.pct);return sr===e.sr&&!four?e:{...e,sr,sr0:e.sr,pct0:e.pct,...(four?{pct:[Math.min(...e.pct)]}:{}),ad:n}};
+const jourDe=(w,j,sans)=>{const J=S.prog['s'+w]?.jours?.[j],n=sans?null:adS(w,j)?.n;return J&&{...J,ex:J.ex.map((e,i)=>{const v=S.reg.var?.[cle(w,j,i)];const p={...e,w,prevu:e.n},x=v&&!e.vars?.some(x=>x[0]===v)&&remplDe(p,v);return exAd(x?remplace(p,x):v&&!e.tst&&e.vars?.some(x=>x[0]===v)?{...p,n:v}:p,n)})}};
 const forme=m=>Math.round(['som','en','ja','st','en2'].reduce((a,k)=>a+(m[k]||3),0)/5*25-25);
 function douleurs(){const l=[...H().douleurs];Object.values(S.matin).forEach(m=>(m.z||[]).forEach(z=>l.push({d:m.d,z,c:null,i:2})));Object.values(S.seance).forEach(s=>Object.entries(s.dl||{}).forEach(([z,i])=>l.push({d:dateS(s),z,c:null,i})));Object.values(S.act).forEach(s=>Object.entries(s.dl||{}).forEach(([z,i])=>l.push({d:s.d,z,c:null,i})));return l.filter(x=>ecart(x.d,auj())<=30).sort((a,b)=>a.d<b.d?1:-1)}
 function dernier(){const o={};seances().forEach(s=>(s.ex||[]).forEach(e=>muscles(e.n||'').forEach(m=>o[m]=s.d)));return o}

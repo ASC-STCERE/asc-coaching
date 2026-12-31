@@ -16,6 +16,7 @@ function jour(s,n){const a=s.split('-').map(Number);return iso(new Date(a[0],a[1
 function ecart(a,b){return Math.round((Date.parse(b+'T12:00Z')-Date.parse(a+'T12:00Z'))/864e5)}
 function lundi(s){const a=s.split('-').map(Number),d=new Date(a[0],a[1]-1,a[2],12);return jour(s,-((d.getDay()+6)%7))}
 function muscles(n){
+  if(typeof IDX!=='undefined'&&IDX[n])return FAM[IDX[n][0]].m;
   n=n.toLowerCase();
   if(/extension triceps/.test(n))return['Triceps'];if(/extension lombaire/.test(n))return['Lombaires','Fessiers','Ischios'];if(/écarté/.test(n))return['Pectoraux'];if(/oiseau/.test(n))return['Épaules','Dos'];if(/élévation/.test(n))return['Épaules'];if(/adduction/.test(n))return['Adducteurs'];if(/dips/.test(n))return['Pectoraux','Triceps'];if(/presse/.test(n))return['Quadriceps','Fessiers'];if(/développé haltère/.test(n))return['Épaules','Triceps'];if(/sit-up/.test(n))return['Abdos'];
   if(/nordic|leg curl|hamstring/.test(n))return['Ischios'];
