@@ -100,7 +100,10 @@ const cardio=x=>/Course/.test(x.a)?'Cardio on feet':/Natation|Vélo|Rameur/.test
 
 const memo=new Map(),plan=d=>S.reg['j'+d]||{};
 const heure=d=>plan(d).heure||R().heure||'matin';
-function progDe(d){if(d<auj()||plan(d).type==='repos')return null;const z=semD(d);return z&&!REPOS(z.j)?z:null}
+// Séance avancée : annoncée (av) ou déjà faite un autre jour, elle quitte son jour prévu et compte le jour où elle est faite
+const avance=(w,j)=>Object.entries(S.reg).find(([k,v])=>/^j\d{4}-/.test(k)&&k.slice(1)>=auj()&&v?.av?.w===w&&v.av.j===j)?.[0].slice(1);
+function progDe(d){if(d<auj()||plan(d).type==='repos')return null;const a=plan(d).av;if(a)return{w:a.w,j:a.j};const z=semD(d),ok=z&&!REPOS(z.j)&&!avance(z.w,z.j)&&!seances().some(s=>s.w===z.w&&s.j===z.j&&!s.brouillon&&s.d<d);if(ok)return z;
+  if(d===auj()){const s=seances().find(s=>s.d===d&&s.j!=null&&s.w&&!s.brouillon);if(s)return{w:s.w,j:s.j}}return null}
 function planJ(d){const p=progDe(d),c=plan(d),type=c.type||(p?TYJ[p.j]:acts().some(x=>x.d===d&&x.min>=20&&/^Cardio/.test(cardio(x)))?'terrain':'repos'),h=heure(d),e=S.hist.empyria;if(!e)return null;
   const k=JSON.stringify([d,type,h,R().kcal,c.choix||{},c.ad||0]);if(!memo.has(k))memo.set(k,menu(e,d,type,h,R().kcal,c.choix||{},c.ad));const m=memo.get(k),q=type==='repos'?null:p;return{...m,lignes:q?m.lignes:m.lignes.filter(x=>x.s!=='S'),d,p:q,h}}
 const regJ=(d,o)=>put('reg','j'+d,{...plan(d),...o});
