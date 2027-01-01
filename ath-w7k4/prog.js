@@ -29,8 +29,8 @@ const seance=(w,d)=>{const q=w-1,B=[3,4,5,3][q],N=[5,4,3,5][q],s4=w===4,T=[60,45
  // cardio : z = zone en part de la puissance critique ; a = écart en s/km à l'allure du 10 km
  const V=(n,r,c,x)=>({k:'c',n,s:'',r,rep:'',c:c||'',v:'',l1:'Watts moyens',u1:' W',l2:'FC moyenne',u2:' bpm',...x}),
   EC=V('Échauffement','10 min','Monte doucement en intensité.',{z:[.45,.62]}),RC=V('Retour au calme','5 min','Très facile.',{nu:1});
- if(d===5)return q%2?[EC,V('Sprints courts','10 × 4 s','À fond assis. Un départ toutes les 30 s.',{l1:'Watts max'}),V('Récupération','3 min','Très facile.',{nu:1}),V('Sprints longs','10 × 6 s','À fond assis. Un départ toutes les 30 s.',{l1:'Watts max'}),RC]
+ if(d===5)return q===3?[V('Échauffement','5 min','90 à 100 tr/min, augmente la résistance petit à petit.',{nu:1}),V('Vélocité','6 × 20 s','Résistance légère, le plus vite possible : vise 130 à 150 tr/min. Un départ toutes les 90 s.',{l1:'Tr/min max',u1:' tr/min'}),RC]:q%2?[EC,V('Sprints courts','10 × 4 s','À fond assis. Un départ toutes les 30 s.',{l1:'Watts max'}),V('Récupération','3 min','Très facile.',{nu:1}),V('Sprints longs','10 × 6 s','À fond assis. Un départ toutes les 30 s.',{l1:'Watts max'}),RC]
   :[EC,V('Intervalles',[5,0,6,0][q]+' × 2 min 45','Un départ toutes les 4 min. Pars tranquille : chaque répétition au moins aussi forte que la précédente. Cadence 80 à 100 tr/min.',{z:[1.03,1.07]}),RC];
- if(d===6)return[V('Endurance',[40,45,50,40][q]+' min','Sans pause, autour de 90 tr/min. Tu dois pouvoir parler.',{z:[.45,.62],fc:1})];
+ if(d===6)return[V('Endurance '+['40 min','20 km','40 min','10 km'][q],['40 min','20 km','40 min','10 km'][q],'Sans pause, autour de 90 tr/min. Tu dois pouvoir parler.'+(q===2?' Même séance qu\'en semaine 1 : compare ta distance.':''),{z:[.45,.62],fc:1,...(q%2?{l1:'Temps (min)',u1:' min'}:{l1:'Distance (km)',u1:' km'})})];
  if(d===7)return[V('Footing',[35,40,45,35][q]+' min','Tu dois pouvoir parler. Si ta FC monte trop, ralentis, même si l\'allure baisse.',{a:[50,80],fc:1,l1:'Distance (km)',u1:' km'})];
  return null};
