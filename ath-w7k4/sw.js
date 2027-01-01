@@ -1,5 +1,5 @@
 // Coquille gardée sur le téléphone pour ouvrir l'app sans réseau. Aucune donnée personnelle ici.
-const V='asc-ath-w-1',F=['./','app.js','icone-192.png','icone-512.png','logo-asc.png','barlow-200.woff2','barlow-400.woff2','barlow-500.woff2','barlow-600.woff2','v-cardio.jpg','v-force.jpg','v-perfs.jpg','v-repas.jpg','v-sauts.jpg','v-seance.jpg','v-vitesse.jpg','mer1.jpg','mer3.jpg','terrain2.jpg','terrain3.jpg'];
+const V='asc-ath-w-2',F=['./','app.js','prog.js','icone-192.png','icone-512.png','logo-asc.png','barlow-200.woff2','barlow-400.woff2','barlow-500.woff2','barlow-600.woff2','v-cardio.jpg','v-force.jpg','v-perfs.jpg','v-repas.jpg','v-sauts.jpg','v-seance.jpg','v-vitesse.jpg','mer1.jpg','mer3.jpg','terrain2.jpg','terrain3.jpg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('asc-ath-w-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 // Réseau d'abord pour la page et le programme (les mises à jour du coach arrivent), mémoire du téléphone sinon
