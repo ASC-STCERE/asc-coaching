@@ -7,8 +7,8 @@ const hm=m=>`${Math.floor(m/60)} h ${String(Math.round(m%60)).padStart(2,'0')}`;
 const T=t=>` data-t="${E(t)}"`;
 let ci=0;
 const C=(cls,ti,pi,h)=>`<section class="c ${cls}" style="--i:${ci++}"><div class="h"><h2>${ti}</h2>${pi?`<span class="pill">${pi}</span>`:''}</div>${h}</section>`;
-const GR=[['auj','Jour',['auj','jour','calendrier','cerveau']],['seance','Séance',['seance','programme','bilan','force']],['perfs','Perfs',['perfs','cardio']],['nutrition','Repas',['nutrition','recettes','courses']],['sante','Santé',['sante','profil','sources']]];
-const NP={auj:"Aujourd'hui",jour:'Ma journée',calendrier:'Calendrier',cerveau:'Coach',seance:'Ma séance',programme:'Programme',bilan:'Bilan',force:'Muscles',perfs:'Mes tests',cardio:'Course et nage',nutrition:'Repas du jour',recettes:'Recettes EMPÝRIA',courses:'Courses',sante:'Ma santé',profil:'Mes progrès',sources:'Données'};
+const GR=[['auj','Jour',['auj','jour','calendrier','cerveau']],['seance','Séance',['seance','programme','bilan','force']],['perfs','Perfs',['perfs','cardio']],['lab','My Lab',['lab']],['nutrition','Repas',['nutrition','recettes','courses']],['sante','Santé',['sante','profil','sources']]];
+const NP={auj:"Aujourd'hui",jour:'Ma journée',calendrier:'Calendrier',cerveau:'Coach',seance:'Ma séance',programme:'Programme',bilan:'Bilan',force:'Muscles',perfs:'Mes tests',cardio:'Course et nage',lab:'My Lab',nutrition:'Repas du jour',recettes:'Recettes EMPÝRIA',courses:'Courses',sante:'Ma santé',profil:'Mes progrès',sources:'Données'};
 const ICO={go:'<svg class="ig" viewBox="0 0 28 28"><path d="m10 6 8 8-8 8"/></svg>',maj:'<svg class="ig" viewBox="0 0 28 28"><path d="M23 14a9 9 0 1 1-2.600-6.300M23 4v5h-5"/></svg>'};
 const ong=()=>{const p=page(),g=GR.find(x=>x[2].includes(p));return g&&g[2].length>1?`<div class="tabs">${g[2].map(x=>`<a href="#${x}"${x===p?' aria-current="page"':''}>${NP[x]}</a>`).join('')}</div>`:''};
 const tete=(k,a,b,meta,btn='')=>`${ong()}<header><div><img class="lm" src="logo-asc.png" alt="ASC" width="54" height="54"><p class="k">${k}</p><h1>${a} <span>${b}</span></h1><p class="meta">${meta.filter(Boolean).map(x=>`<span>${x}</span>`).join('')}</p></div><div class="act"><div class="row wr">${btn}</div></div></header>`;
@@ -451,7 +451,7 @@ ligne(W,H,el){const t=el.dataset.t2,l=LT(t).map(p=>({...p,x:pj2(p.d),f:formeD(p.
 const trace3=()=>document.querySelectorAll('.chx').forEach(e=>{const W=e.clientWidth,H=e.clientHeight;if(W)e.innerHTML=`<svg width="${W}" height="${H}">${G3[e.dataset.g](W,H,e)}</svg>`});
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(trace3,120)});
 
-const NAV={auj:'<circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300 7 7M17 17l1.700 1.700M5.300 18.700 7 17M17 7l1.700-1.700"/>',seance:'<path d="M2 12h20M6.500 6v12M9.500 8.500v7M17.500 6v12M14.500 8.500v7"/>',perfs:'<path d="M3.500 20h17M5 15.500l4.500-5 3.500 2.500 6-7.500M14.500 5.500H19V10"/>',nutrition:'<path d="M7 3v6a2.500 2.500 0 0 0 5 0V3M9.500 3v18M17 3c-2.500 2-3 7.500 0 9.500V21"/>',sante:'<path d="M2.500 12H7l2.500-6 4 12 2.500-6h5.500"/>'};
+const NAV={lab:'<path d="M9.500 3h5M10.500 3v6L5 18.500A1.700 1.700 0 0 0 6.500 21h11a1.700 1.700 0 0 0 1.500-2.500L13.500 9V3M7.500 15h9"/>',auj:'<circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300 7 7M17 17l1.700 1.700M5.300 18.700 7 17M17 7l1.700-1.700"/>',seance:'<path d="M2 12h20M6.500 6v12M9.500 8.500v7M17.500 6v12M14.500 8.500v7"/>',perfs:'<path d="M3.500 20h17M5 15.500l4.500-5 3.500 2.500 6-7.500M14.500 5.500H19V10"/>',nutrition:'<path d="M7 3v6a2.500 2.500 0 0 0 5 0V3M9.500 3v18M17 3c-2.500 2-3 7.500 0 9.500V21"/>',sante:'<path d="M2.500 12H7l2.500-6 4 12 2.500-6h5.500"/>'};
 page=()=>P[location.hash.slice(1)]?location.hash.slice(1):'auj';
 garde=()=>document.querySelectorAll('#app input,#app textarea,#dlg input,#dlg textarea,#dlg select').forEach(e=>{const v=e.value,i=e.id;
   if(/^(kg|vfc|fc)$/.test(i))U.matin[i]=v;else if(/^(k\d|r\d|min|com|why)$/.test(i)){if(v!==e.defaultValue)U.fin[i]=v}else if(/^a[mtf]$/.test(i))U.act[i]=v;else if(i==='acom'){if(U.fa)U.fa.c=v}else if(i==='q')U.q=v;else if(i==='txt')U.txt=v;else if(/^t[vd]$/.test(i)&&U.tst)U.tst[i[1]]=v;else if(/^r[nkpgl]$/.test(i)&&U.repas)U.repas[i[1]]=v});
@@ -470,7 +470,7 @@ redraw=()=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))dir
 addEventListener('focusout',()=>setTimeout(()=>{if(dirty)redraw()},250));addEventListener('hashchange',()=>{U.dlg=null;U.ctx=null;draw()});
 let nP=0;try{nP=(+localStorage.getItem('ascph3')||0)%12;localStorage.setItem('ascph3',nP+1)}catch(e){}
 const tour=l=>l[nP%l.length],MT=['mont1','terrain2','mont2','terrain3','mont3','terrain4','mont4','terrain1'],ME=['mer1','mer2','mer3','mer4'];
-const FD={auj:()=>tour(MT),jour:()=>tour(MT),calendrier:()=>tour(MT),cerveau:()=>tour(MT),seance:()=>'v-seance',programme:()=>'v-seance',bilan:()=>'v-perfs',force:()=>'v-perfs',perfs:()=>U.pf&&U.pf!=='tout'?'v-'+U.pf:'v-perfs',cardio:()=>'v-cardio',nutrition:()=>'v-repas',recettes:()=>'v-repas',courses:()=>'v-repas',sante:()=>tour(ME),profil:()=>tour(ME),sources:()=>tour(ME)};
+const FD={auj:()=>tour(MT),jour:()=>tour(MT),calendrier:()=>tour(MT),cerveau:()=>tour(MT),seance:()=>'v-seance',programme:()=>'v-seance',bilan:()=>'v-perfs',force:()=>'v-perfs',perfs:()=>U.pf&&U.pf!=='tout'?'v-'+U.pf:'v-perfs',cardio:()=>'v-cardio',lab:()=>'v-sauts',nutrition:()=>'v-repas',recettes:()=>'v-repas',courses:()=>'v-repas',sante:()=>tour(ME),profil:()=>tour(ME),sources:()=>tour(ME)};
 let fdV='';const decor=p=>{const n=FD[p]?.()||tour(MT),l=n[0]==='v'&&innerWidth>innerHeight,u=n+(l?'-l':'')+'.jpg';if(u===fdV)return;fdV=u;const a=document.querySelector('#fond .on'),b=[...document.querySelectorAll('#fond div')].find(x=>x!==a);b.style.backgroundImage=`url("${u}")`;b.classList.add('on');a?.classList.remove('on')};
 document.documentElement.style.setProperty('--photo',`url("${new URL(tour(MT)+'.jpg',document.baseURI).href}")`);addEventListener('resize',()=>decor(page()));
 
@@ -483,7 +483,8 @@ function testS(w,j,i,e,x){if(x.ok){oteT(w,j,i);draw();return false}if(x.kg==null
   const b=x.kg+(e.lest?poids():0),v=Math.round((x.reps===1?b:b*(1+x.reps/30))*2)/2,[mi,ma]=BORNE(e.base),d=LT(e.base).at(-1),id=`tw${w}-${j}-${i}`;if(!(v>=mi&&v<=ma))return net(`${fr(v)} kg sort des valeurs possibles. Vérifie ta saisie.`,5000),false;
   if(d&&Math.abs(v/d.v-1)>.12&&clot!==id+v){clot=id+v;setTimeout(()=>clot=null,8000);return net(`${fr(v)} kg, c’est loin de ton dernier max (${fr(d.v)} kg). Si c’est juste, touche encore « C’est fait ».`,7500),false}clot=null;
   regT({l:[...(S.reg.tests?.l||[]).filter(t=>t.id!==id),{id,t:e.base,v,d:auj()}]});vifPut(w,j,i,{ok:true});draw();net(`${NT(e.base)} : max ${fr(v)} kg, enregistré.`,5000);return false}
-const A={...A3,...A4,...A5,
+P.lab=()=>LABO.page();
+const A={...A3,...A4,...A5,lab(v){LABO.ouvre(v)},labx(v){LABO.retire(v)},
   pe(){const on=document.fullscreenElement;try{localStorage.setItem('ascpe',on?'non':'oui')}catch(e){}if(on)document.exitFullscreen().catch(()=>{});else FS.on()},
   per(v){U.per=+v;draw()},saut(v){document.getElementById(v)?.scrollIntoView({behavior:'smooth'})},ferme(){garde();if(U.dlg==='repas')U.repas=null;U.ctx=null;fin()},
   dlg(v){if(v==='forme'){const m=S.matin[auj()];if(m)U.matin={...m,z:[...(m.z||[])]};else if(!U.matin.z.length)U.matin.z=veille()}if(v==='act'){U.act={};U.w=null}U.dlg=v;draw()},
@@ -540,6 +541,7 @@ let tY=0;document.addEventListener('touchstart',e=>{tY=e.touches[0].clientY},{pa
 document.addEventListener('touchend',e=>{if(FS.ok()&&!FS.non()&&!document.fullscreenElement&&Math.abs(e.changedTouches[0].clientY-tY)>12)FS.on()},{passive:true}); // un simple défilement suffit aussi
 document.addEventListener('fullscreenchange',()=>{if(page()==='sources'&&!U.dlg)redraw()});
 
+LABO.init({lab:()=>S.reg.lab,put,net,draw:()=>draw(),E,C,bt,entete,dc,auj,go:ICO.go,test(t,v,id){const[mi,ma]=BORNE(t);if(!(v>=mi&&v<=ma))return false;regT({l:[...(S.reg.tests?.l||[]),{id,t,v,d:auj()}]});return true},oteTest(id){regT({l:(S.reg.tests?.l||[]).filter(x=>x.id!==id&&!String(x.id).startsWith(id+'-'))})}});
 const hot=window.claude?.hot;try{hot?.snapshot(()=>{garde();return{U:{...U,occ:''}}})}catch(e){}
 const demarre=d=>{if(d?.U)Object.assign(U,d.U);draw()};hot?.ready?hot.ready(demarre):demarre(hot?.data);
 (async()=>{const c=window.claude;if(!c?.use){0;return}
