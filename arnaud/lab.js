@@ -65,7 +65,7 @@ function cadence(p){const n=p.length,e=[];for(let i=1;i<n;i++)e.push(p[i]-p[i-1]
 
 /* ---------- Accueil ---------- */
 const rel=l=>l.k==='cmj'?`${fn(l.h)} cm`:l.k==='drop'?`RSI ${fn(l.rsi,2)}`:l.k==='sprint'?`${fn(l.t.at(-1),2)} s`:`${fn(Math.max(...l.r.map(x=>x[0])),2)} m/s`;
-const det=l=>l.k==='cmj'?`${VAR[l.v]}, vol ${fn(l.tv*1000,0)} ms`:l.k==='drop'?`contact ${fn(l.tc*1000,0)} ms, ${fn(l.h)} cm`:l.k==='sprint'?`${l.lance?'lancé':'départ arrêté'}, ${fn(l.vm*3.6)} km/h`:`${X.E(l.n)}${l.kg?', '+fn(l.kg,l.kg%1?1:0)+' kg':''}, ${l.r.length} rep${l.r.length>1?'s':''}`;
+const det=l=>l.k==='cmj'?`${VAR[l.v]}, vol ${fn(l.tv*1000,0)} ms`:l.k==='drop'?`contact ${fn(l.tc*1000,0)} ms, ${fn(l.h)} cm`:l.k==='sprint'?`${l.lance?'lancé':l.cell?'comme aux cellules':'au 1er mouvement'}, ${fn(l.vm*3.6)} km/h`:`${X.E(l.n)}${l.kg?', '+fn(l.kg,l.kg%1?1:0)+' kg':''}, ${l.r.length} rep${l.r.length>1?'s':''}`;
 const nom=l=>l.k==='sprint'?`Sprint ${l.x.at(-1)} m`:TST[l.k].n;
 function page(){
   const L=lab(),t=tel(),c=L.cal?.[t],l=[...(L.l||[])].reverse();
@@ -74,6 +74,35 @@ function page(){
    `<div class="g pfg">${X.C('s6','Ton téléphone','',`<label class="sel2"><select data-lab="tel" aria-label="Ton téléphone"><option value="">Choisis ton modèle</option>${Object.entries(TEL).map(([k,x])=>`<option value="${k}"${k===t?' selected':''}>${x.n}</option>`).join('')}</select></label>${t?c?`<div class="li"><span><b>Étalonné</b><br><span class="m">${fn(c.cap,0)} images/s, le ${X.dc(c.d)}</span></span>${X.bt('lab','Refaire','cal')}</div>`:`<p class="av2">Fais l’étalonnage une fois : il vérifie que ton ralenti donne le bon temps.</p>${X.bt('lab','Étalonner mon téléphone','cal','cr gb')}`:'<p class="m">Le modèle règle la distance à laquelle poser le téléphone.</p>'}`)}</div>
    <div style="display:grid;gap:12px">${['cmj','drop','sprint','vbt'].map(carte).join('')}</div>
    ${l.length?`<div class="g pfg">${X.C('s12','Tes mesures',l.length+(l.length>1?' mesures':' mesure'),l.slice(0,12).map(x=>`<div class="li"><span><b>${nom(x)}</b><br><span class="m">${X.dc(x.d)}, ${det(x)}</span></span><span class="row"><b class="jo" style="font-size:19px;white-space:nowrap">${rel(x)}</b>${X.bt('labx','Retirer',x.id)}</span></div>`).join(''))}</div>`:''}`}
+
+/* ---------- Barèmes : uniquement des valeurs publiées, moyenne du groupe ---------- */
+const PO=['Pilier','Talonneur','2e ligne','3e ligne','Demi','Centre','Ailier','Arrière'],AV=p=>p<4;
+const SR='Pro, Super Rugby',UI='France U20, sélectionnés',UN='Pôles France U20';
+// [avants, trois-quarts]
+const MOY={'10 m':{[SR]:[1.78,1.66],[UI]:[1.73,1.65],[UN]:[1.75,1.70]},'20 m':{[SR]:[3.11,2.88]},'50 m':{[UI]:[6.64,6.23],[UN]:[6.71,6.38]},
+ 'CMJ':{[UI]:[39.3,43.5],[UN]:[37.0,41.4]},'Broad jump':{[SR]:[252,269]},'Yo-Yo IR1':{[SR]:[1517,2238]},
+ 'Développé couché':{[SR]:[146,135]},'Traction (poids de corps + charge)':{[SR]:[155,144]}};
+const NOTE={'10 m':'Chrono aux cellules. Départ 50 cm derrière la ligne pour les U20, 30 cm pour le Super Rugby.','50 m':'Chrono aux cellules, départ 50 cm derrière la ligne.','20 m':'Chrono aux cellules, départ 30 cm derrière la ligne.','CMJ':'Mesuré au temps de vol, comme ici. L’étude ne précise pas la position des bras.','Broad jump':'Bras libres, mesure au talon le plus en arrière.','Traction (poids de corps + charge)':'Prise supination dans l’étude.'};
+const XV=[1.70,1.65,1.68,1.60,1.58,1.54,1.54,1.54]; // 10 m, XV de France : temps du 20/20, puis un point par centième
+const BR=[[305,315,322,329,335,341,347,354,365],[305,315,322,329,335,341,347,354,365],[295,301,306,310,313,317,321,325,332],[283,291,296,301,306,310,315,321,329],[271,276,279,283,285,288,292,295,300],[284,291,296,300,304,308,312,317,324],[278,286,291,296,301,305,310,315,323],[278,286,291,296,301,305,310,315,323]]; // Bronco, déciles Super Rugby
+const TN=['10 m','20 m','50 m','CMJ','Broad jump','Bronco','Yo-Yo IR1','Développé couché','Traction (poids de corps + charge)'];
+const moins=t=>/ m$/.test(t)||t==='Bronco';
+function lignesN(t,p){const o=[];if(t==='10 m')o.push(['XV de France, 20/20',XV[p]],['XV de France, 10/20',XV[p]+.1]);if(t==='Bronco')o.push(['Top 10 % des pros',BR[p][0]],['Top 30 % des pros',BR[p][2]],['Moyenne des pros',BR[p][4]],['Top 80 % des pros',BR[p][7]]);
+  for(const[k,v]of Object.entries(MOY[t]||{}))o.push([k,v[AV(p)?0:1]]);return o.sort((a,b)=>moins(t)?a[1]-b[1]:b[1]-a[1])}
+function verdict(t,p,v){const L=lignesN(t,p),ok=x=>moins(t)?v<=x+1e-9:v>=x-1e-9;
+  if(t==='10 m'){const n=Math.max(0,Math.min(20,Math.floor((XV[p]+.2-v)/.01+1e-6)));if(n)return`${n}/20 au barème du XV de France`}
+  if(t==='Bronco'){const i=BR[p].findIndex(x=>v<=x);return i<0?'Dans les 10 % les plus lents des pros':`Dans les ${(i+1)*10} % les plus rapides des pros`}
+  const h=L.find(x=>ok(x[1])&&!/20$/.test(x[0]));if(h)return`Moyenne atteinte : ${h[0]}`;const b=L.at(-1);return`Encore ${X.eT(t,v-b[1])} pour : ${b[0]}`}
+const poste=()=>{const i=PO.indexOf(lab().poste);return i<0?null:i};
+function corpsN(t,p){const l=X.lt(t),b=l.length?X.best(t,l).v:null,ok=x=>b!=null&&(moins(t)?b<=x+1e-9:b>=x-1e-9);
+  return`${b!=null?`<p class="jo" style="font-size:19px">${verdict(t,p,b)}</p>`:''}${lignesN(t,p).map(x=>`<div class="li"><span>${ok(x[1])?'✓ ':''}${x[0]}</span><b class="${ok(x[1])?'jo':''}">${X.vT(t,x[1])}</b></div>`).join('')}${NOTE[t]?`<p class="m">${NOTE[t]}</p>`:''}`}
+const selP=()=>`<label class="sel2"><select data-lab="poste" aria-label="Ton poste"><option value="">Choisis ton poste</option>${PO.map(x=>`<option${x===lab().poste?' selected':''}>${x}</option>`).join('')}</select></label>`;
+function niveau(){const p=poste(),T=p==null?[]:[...TN].sort((a,b)=>!!X.lt(b).length-!!X.lt(a).length);
+  return X.entete('Mon niveau','Tes meilleurs résultats face aux références de ton poste')+selP()+(p==null?'<p class="m">Le barème s’affiche dès que tu as choisi ton poste.</p>':
+   `<div class="g pfg">${T.map(t=>{const l=X.lt(t);return X.C('s6',X.NT(t),l.length?'Toi : '+X.vT(t,X.best(t,l).v):'À tester',corpsN(t,p)+(l.length?'':X.bt('tst','Ajouter un résultat',t)))}).join('')}
+   ${X.C('s12','D’où viennent ces chiffres','',`<p class="m">XV de France : barème 10 m de la FFR (Parcours État de Forme). Pôles et sélectionnés U20 : 1 423 joueurs FFR, 2010 à 2020. Super Rugby : franchise néo-zélandaise, 39 joueurs, 2020. Bronco : 303 joueurs de Super Rugby sur 10 ans. Hors 10 m et Bronco, la référence est par avants ou trois-quarts.</p>`)}</div>`)}
+function carteN(t){if(!TN.includes(t))return'';const p=poste();return X.C('s4','Ton niveau',p==null?'':PO[p].toLowerCase(),p==null?selP():corpsN(t,p))}
+const face=(t,v)=>{const p=poste();return p==null||!TN.includes(t)?'':`<p class="av2"><b>${PO[p]}, ${X.NT(t)} :</b> ${verdict(t,p,v)}.</p>`};
 let clo=null;
 function retire(id){if(clo!==id){clo=id;setTimeout(()=>clo=null,5000);return X.net('Touche encore « Retirer » pour supprimer cette mesure.',4500)}clo=null;maj({l:(lab().l||[]).filter(x=>x.id!==id)});X.oteTest(id);X.draw();X.net('Mesure retirée.',2500)}
 
@@ -86,14 +115,14 @@ const CSS=`#lab{position:fixed;inset:0;z-index:25;background:#07090b;color:#fff;
 const tete=(t,r)=>`<div class="row sb"><span class="t1">${t}</span>${B('ferme','Fermer')}</div>${r?`<p class="m">${r}</p>`:''}`;
 const schema=k=>k==='sprint'?'':k==='vbt'?svg('<path d="M20 86h260" stroke-opacity=".4"/><circle cx="215" cy="46" r="26"/><circle cx="215" cy="46" r="3"/><path d="M215 12V4M211 8l4-5 4 5M215 80v7"/><rect x="36" y="34" width="9" height="20" rx="2"/><path d="M40 54v32M52 44h130" stroke-dasharray="3 6"/>','3 m',118,38):k==='cal'?svg('<path d="M20 86h260" stroke-opacity=".4"/><rect x="180" y="20" width="74" height="46" rx="5"/><path d="M217 66v20"/><rect x="36" y="34" width="9" height="20" rx="2"/><path d="M40 54v32M52 44h120" stroke-dasharray="3 6"/>','00:03,27',217,48):svg('<path d="M20 86h260" stroke-opacity=".4"/><path d="M205 74h18M227 74h18M209 70V46M241 70V46M209 46l8-24h16l8 24"/><path d="M225 84v-8" /><rect x="36" y="66" width="9" height="20" rx="2"/><path d="M52 78h140" stroke-dasharray="3 6"/>','1,5 m',122,70);
 const svg=(p,t,x,y)=>`<svg viewBox="0 0 300 96" style="width:100%;max-height:130px"><g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</g><text x="${x}" y="${y}" text-anchor="middle" fill="#ffe27a" font-size="13">${t}</text></svg>`;
-function piste(){const d=Z.d,P=portes(d),W=300,q=x=>20+x/d*260;return`<svg viewBox="0 0 ${W} 120" style="width:100%"><g stroke="#fff" fill="none" stroke-width="2" stroke-linecap="round"><path d="M20 22H280"/><path d="M272 16l8 6-8 6"/><path d="M150 52v44" stroke-dasharray="3 6"/><rect x="140" y="98" width="20" height="9" rx="2"/></g>${(Z.lance?[0,...P.filter(x=>x===d)]:P).map(x=>`<circle cx="${q(plot(x,d,Z.D))}" cy="42" r="4" fill="#ffe27a"/>`).join('')}<text x="20" y="14" fill="#dfe3e6" font-size="12">Couloir de course</text><text x="160" y="76" fill="#ffe27a" font-size="13">${fn(Z.D,Z.D%1?1:0)} m</text></svg>`}
-const gates=()=>Z.lance?[0,Z.d]:portes(Z.d);
+function piste(){const d=Z.d,P=portes(d),W=300,q=x=>20+x/d*260;return`<svg viewBox="0 0 ${W} 120" style="width:100%"><g stroke="#fff" fill="none" stroke-width="2" stroke-linecap="round"><path d="M20 22H280"/><path d="M272 16l8 6-8 6"/><path d="M150 52v44" stroke-dasharray="3 6"/><rect x="140" y="98" width="20" height="9" rx="2"/></g>${gates().map(x=>`<circle cx="${q(plot(x,d,Z.D))}" cy="42" r="4" fill="#ffe27a"/>`).join('')}<text x="20" y="14" fill="#dfe3e6" font-size="12">Couloir de course</text><text x="160" y="76" fill="#ffe27a" font-size="13">${fn(Z.D,Z.D%1?1:0)} m</text></svg>`}
+const gates=()=>Z.lance?[0,Z.d]:Z.cell?[0,...portes(Z.d)]:portes(Z.d);
 function consignes(){const k=Z.k,T=TEL[tel()]||TEL.autre;
   if(k!=='sprint')return`${schema(k)}<ol>${TST[k].cons.map(x=>`<li>${x}</li>`).join('')}</ol>`;
   const f=Z.ga?T.g:T.f,p=gates();
-  return`<div class="ch">${[10,20,30,40].map(d=>`<button data-l="dist" data-v="${d}" aria-pressed="${d===Z.d}">${d} m</button>`).join('')}</div><div class="ch">${[['0','Départ arrêté'],['1','Lancé']].map(([v,n])=>`<button data-l="lance" data-v="${v}" aria-pressed="${!!+v===Z.lance}">${n}</button>`).join('')}</div><div class="ch">${[['0','Objectif 1x'],['1','Grand angle 0,6x']].map(([v,n])=>`<button data-l="ga" data-v="${v}" aria-pressed="${!!+v===Z.ga}">${n}</button>`).join('')}</div>
+  return`<div class="ch">${[10,20,30,40].map(d=>`<button data-l="dist" data-v="${d}" aria-pressed="${d===Z.d}">${d} m</button>`).join('')}</div><div class="ch">${[['c','Comme aux cellules'],['0','Au 1er mouvement'],['1','Lancé']].map(([v,n])=>`<button data-l="lance" data-v="${v}" aria-pressed="${v===(Z.lance?'1':Z.cell?'c':'0')}">${n}</button>`).join('')}</div><div class="ch">${[['0','Objectif 1x'],['1','Grand angle 0,6x']].map(([v,n])=>`<button data-l="ga" data-v="${v}" aria-pressed="${!!+v===Z.ga}">${n}</button>`).join('')}</div>
   ${piste()}<label>Distance entre le téléphone et le couloir (m)<input id="lD" inputmode="decimal" value="${fn(Z.D,Z.D%1?1:0)}"></label>
-  <ol><li>Recul conseillé : <b>${fn(recul(Z.d,f),recul(Z.d,f)%1?1:0)} m</b>, face au milieu du parcours</li><li>Ralenti <b>240 images/s</b>, téléphone calé, à l’horizontale</li><li>Plots ou piquets <b>1 m devant le couloir</b>, côté téléphone, mesurés depuis la ligne de départ :</li></ol>
+  <ol>${Z.cell?'<li>Départ debout, pied avant <b>50 cm derrière la ligne</b>, sans élan</li>':''}<li>Recul conseillé : <b>${fn(recul(Z.d,f),recul(Z.d,f)%1?1:0)} m</b>, face au milieu du parcours</li><li>Ralenti <b>240 images/s</b>, téléphone calé, à l’horizontale</li><li>Plots ou piquets <b>1 m devant le couloir</b>, côté téléphone, mesurés depuis la ligne de départ :</li></ol>
   <table class="tb"><tr><th>Passage</th><th>Où poser le plot</th></tr>${p.map(x=>`<tr><td>${x} m</td><td><b>${fn(plot(x,Z.d,Z.D),2)} m</b></td></tr>`).join('')}</table><p class="m">Ce petit décalage est voulu : il corrige l’angle de vue. Vu du téléphone, le plot tombe pile sur la vraie distance.</p>${Z.ga?'<p class="m">Vérifie que le ralenti accepte le 0,6x sur ton téléphone. Sinon, recule en 1x.</p>':''}`}
 function rendu(){if(!Z)return;const k=Z.k,T=TST[k];let h='';
   if(Z.e==='cons')h=tete(T.n)+(k==='cmj'?`<div class="ch">${Object.entries(VAR).map(([v,n])=>`<button data-l="var" data-v="${v}" aria-pressed="${v===Z.v}">${n}</button>`).join('')}</div>`:'')+consignes()+`<label class="fic">Choisir ma vidéo<input type="file" accept="video/*" id="lF"></label><p class="m">Ta vidéo reste sur ton téléphone.</p>`;
@@ -118,7 +147,7 @@ function ouvreVid(){if(Z.k!=='cal'&&Z.cap<50&&!Z.ok30){Z.e='err';Z.m=`Vidéo à 
   const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.setAttribute('playsinline','');Z.u=URL.createObjectURL(Z.f);const z=Z;
   v.onerror=()=>{if(z!==Z)return;Z.e='err';Z.m='Ton navigateur ne sait pas afficher cette vidéo. Dans l’appareil photo, choisis le format vidéo « haute compatibilité » (H.264), puis refilme.';rendu()};
   v.onloadeddata=()=>{if(z!==Z||Z.vid)return;Z.vid=v;Z.i=0;Z.mk=[];Z.zo=1;Z.px=Z.py=0;Z.e='mes';if(Z.k==='vbt'){Z.ph=0;Z.pl={x:.5,y:.5,r:.14}}rendu();va(0)};v.src=Z.u;v.load()}
-const pas=()=>Z.k==='sprint'?[...(Z.lance?['Passage au 1er plot : ta hanche est alignée avec lui']:['Départ : 1re image où ton corps bouge']),...gates().filter(x=>x).map(x=>`${x} m : ta hanche est alignée avec le plot`)]:Z.k==='vbt'?['Début de la série','Fin de la série']:TST[Z.k].pas;
+const pas=()=>Z.k==='sprint'?[...(Z.lance||Z.cell?['Plot 0 m : ton buste est aligné avec lui']:['Départ : 1re image où ton corps bouge']),...gates().filter(x=>x).map(x=>`${x} m : ton buste est aligné avec le plot`)]:Z.k==='vbt'?['Début de la série','Fin de la série']:TST[Z.k].pas;
 function mesure(){
   el.innerHTML=`<div class="in">${tete(TST[Z.k].n)}<div class="vu"><div></div></div><input type="range" id="lR" min="0" max="${Z.p.length-1}" value="${Z.i}" aria-label="Position dans la vidéo"><div class="cm">${B('av','−10','-10')}${B('av','−1','-1')}${B('av','+1','1')}${B('av','+10','10')}</div><div class="row sb"><span class="m" id="lI"></span>${B('zoom','Loupe')}</div><div id="lB" style="display:grid;gap:14px"></div></div>`;
   const b=el.querySelector('.vu>div');b.append(Z.vid);if(Z.k==='vbt'){const r=document.createElement('div');r.className='rg';b.append(r)}bas();zoom()}
@@ -148,13 +177,13 @@ const boutons=()=>B('garde','Enregistrer','','cr gb')+B('revoir','Corriger mes r
 const alerte=m=>{Z.al=m;bas()};
 function calcule(){Z.al=null;const m=Z.mk;for(let i=1;i<m.length;i++)if(m[i]<=m[i-1])return alerte('Les repères ne sont pas dans l’ordre. Touche-les un par un pour vérifier.');const im=1/Z.cap,k=Z.k;
   if(k==='cmj'){const t=dT(m[0],m[1]),h=hauteur(t);if(t<.15||t>.95)return alerte(`Temps de vol de ${fn(t*1000,0)} ms : ce n’est pas possible pour un saut. Vérifie tes repères et la vitesse de ton ralenti.`);
-    Z.r={k,v:Z.v,tv:+t.toFixed(4),h:+h.toFixed(1)};Z.h=gros(fn(h),'cm',VAR[Z.v],`à ± ${fn(errH(t,im))} cm`)+li('Temps de vol',fn(t*1000,0)+' ms')+li('Vitesse au décollage',fn(G*t/2,2)+' m/s')+ral()+(h<18?'<p class="av2">C’est très bas. Vérifie que tu as bien filmé en 240 images/s, comme à l’étalonnage : en 120, la hauteur affichée est quatre fois trop petite.</p>':'')+boutons()}
+    Z.r={k,v:Z.v,tv:+t.toFixed(4),h:+h.toFixed(1)};Z.h=gros(fn(h),'cm',VAR[Z.v],`à ± ${fn(errH(t,im))} cm`)+li('Temps de vol',fn(t*1000,0)+' ms')+li('Vitesse au décollage',fn(G*t/2,2)+' m/s')+ral()+(Z.v==='bras'?face('CMJ',h):'')+(h<18?'<p class="av2">C’est très bas. Vérifie que tu as bien filmé en 240 images/s, comme à l’étalonnage : en 120, la hauteur affichée est quatre fois trop petite.</p>':'')+boutons()}
   else if(k==='drop'){const c=dT(m[0],m[1]),t=dT(m[1],m[2]),h=hauteur(t);if(c<.08||c>1||t<.15||t>.95)return alerte('Ces temps ne sont pas possibles pour un drop jump. Vérifie tes trois repères.');
     const r=h/100/c;Z.r={k,tc:+c.toFixed(4),tv:+t.toFixed(4),h:+h.toFixed(1),rsi:+r.toFixed(2)};Z.h=gros(fn(r,2),'RSI','Réactivité','hauteur en mètres divisée par le temps de contact')+li('Temps de contact',fn(c*1000,0)+' ms')+li('Hauteur',fn(h)+' cm')+li('Temps de vol',fn(t*1000,0)+' ms')+ral()+boutons()}
   else if(k==='sprint'){const x=gates().filter(q=>q),t=x.map((_,i)=>dT(m[0],m[i+1])),sg=x.map((d,i)=>({a:i?x[i-1]:0,b:d,v:(d-(i?x[i-1]:0))/(t[i]-(i?t[i-1]:0))}));const mxv=Math.max(...sg.map(s=>s.v));
     if(mxv>12.5||sg[0].v<1)return alerte(`Une des vitesses (${fn(mxv*3.6)} km/h au plus) n’est pas possible. Vérifie tes repères.`);
-    const mo=!Z.lance&&Z.d>=30?modele(t,x):null;Z.r={k,x,t:t.map(q=>+q.toFixed(3)),vm:+mxv.toFixed(2),lance:Z.lance};
-    Z.h=gros(fn(t.at(-1),2),'s',`${Z.d} m ${Z.lance?'lancé':'départ arrêté'}`,Z.lance?'':'chrono lancé à ton premier mouvement')+`<table class="tb"><tr><th>Passage</th><th>Temps</th><th>Vitesse</th></tr>${sg.map((s,i)=>`<tr><td>${s.b} m</td><td>${fn(t[i],2)} s</td><td>${fn(s.v*3.6)} km/h</td></tr>`).join('')}</table>`+li('Vitesse la plus haute',`${fn(mxv*3.6)} km/h`)+(mo&&mo.V<13?li('Vitesse max estimée',`${fn(mo.V*3.6)} km/h`):'')+ral()+boutons()}
+    const mo=!Z.lance&&!Z.cell&&Z.d>=30?modele(t,x):null;Z.r={k,x,t:t.map(q=>+q.toFixed(3)),vm:+mxv.toFixed(2),lance:Z.lance,cell:!!Z.cell};
+    Z.h=gros(fn(t.at(-1),2),'s',`${Z.d} m ${Z.lance?'lancé':'départ arrêté'}`,Z.lance?'':Z.cell?'départ 50 cm derrière la ligne, comme aux cellules':'chrono lancé à ton premier mouvement, non comparable aux barèmes')+`<table class="tb"><tr><th>Passage</th><th>Temps</th><th>Vitesse</th></tr>${sg.map((s,i)=>`<tr><td>${s.b} m</td><td>${fn(t[i],2)} s</td><td>${fn(s.v*3.6)} km/h</td></tr>`).join('')}</table>`+li('Vitesse la plus haute',`${fn(mxv*3.6)} km/h`)+(mo&&mo.V<13?li('Vitesse max estimée',`${fn(mo.V*3.6)} km/h`):'')+ral()+(Z.cell?x.map((d,i)=>face(d+' m',t[i])).join(''):'')+boutons()}
   else if(k==='cal'){const a=num(el.querySelector('#lA').value),b=num(el.querySelector('#lZ').value);if(a==null||b==null||b-a<1)return alerte('Note les deux temps lus sur le chrono, avec au moins 1 seconde d’écart.');
     const D=Z.p[m[1]]-Z.p[m[0]],cap=Z.c.f*D/(b-a),n=[30,60,120,240,480,960].find(q=>Math.abs(cap/q-1)<.04);
     if(!n)return alerte(`Je trouve ${fn(cap,0)} images/s, ce qui ne correspond à aucun ralenti connu. Relis les deux temps du chrono.`);
@@ -194,23 +223,23 @@ function garde(){const r=Z.r,id='lab'+Date.now(),d=X.auj();
   if(r.k==='cal'){maj({cal:{...(lab().cal||{}),[tel()]:{cap:r.cap,f:r.f,d}}});ferme();return X.net('Téléphone étalonné. Tu peux mesurer.',3500)}
   maj({l:[...(lab().l||[]),{id,d,tel:tel(),...r}].slice(-300)});let m='Mesure enregistrée.';
   if(r.k==='cmj'&&r.v==='bras'&&X.test('CMJ',r.h,id))m='Enregistré, et ajouté à Mes tests : CMJ.';
-  if(r.k==='sprint'){const t=r.lance?(r.x[0]===10?[['10 m lancé',r.t[0]]]:[]):r.x.map((x,i)=>[x+' m',r.t[i]]).filter(q=>/^(10|20|30|40) m$/.test(q[0]));const ok=t.filter(([n,v],i)=>X.test(n,+v.toFixed(2),id+'-'+i));if(ok.length)m='Enregistré, et ajouté à Mes tests : '+ok.map(q=>q[0]).join(', ')+'.'}
+  if(r.k==='sprint'){const t=r.lance?(r.x[0]===10?[['10 m lancé',r.t[0]]]:[]):!r.cell?[]:r.x.map((x,i)=>[x+' m',r.t[i]]).filter(q=>/^(10|20|30|40) m$/.test(q[0]));const ok=t.filter(([n,v],i)=>X.test(n,+v.toFixed(2),id+'-'+i));if(ok.length)m='Enregistré, et ajouté à Mes tests : '+ok.map(q=>q[0]).join(', ')+'.'}
   ferme();X.net(m,4500)}
 
 /* ---------- Ouverture, gestes ---------- */
 const libere=()=>{if(Z?.u)URL.revokeObjectURL(Z.u);if(Z?.vid){Z.vid.onerror=null;Z.vid.removeAttribute('src');Z.vid.load()}};
-function neuf(k){const T=TEL[tel()]||TEL.autre;return{k,e:'cons',v:'bras',d:10,lance:false,ga:false,D:recul(10,T.f),mk:[],zo:1,px:0,py:0}}
+function neuf(k){const T=TEL[tel()]||TEL.autre;return{k,e:'cons',v:'bras',d:10,lance:false,cell:true,ga:false,D:recul(10,T.f),mk:[],zo:1,px:0,py:0}}
 function ouvre(k){if(!tel())return X.net('Choisis d’abord ton téléphone.',3500);if(!el){const s=document.createElement('style');s.textContent=CSS;document.head.append(s);el=document.createElement('div');el.id='lab';el.hidden=true;document.body.append(el);brancher()}
   Z=neuf(k);el.hidden=false;el.style.display='';document.body.style.overflow='hidden';history.pushState({lab:1},'');rendu()}
 function clore(){if(!Z)return;libere();Z=null;el.innerHTML='';el.style.display='none';document.body.style.overflow='';X.draw()}
 function ferme(){if(history.state?.lab)history.back();clore()}
 addEventListener('popstate',clore);
-const recom=()=>{const o=Z;libere();Z={...neuf(o.k),v:o.v,d:o.d,lance:o.lance,ga:o.ga,D:o.D,n:o.n,kg:o.kg,di:o.di};rendu()};
+const recom=()=>{const o=Z;libere();Z={...neuf(o.k),v:o.v,d:o.d,lance:o.lance,cell:o.cell,ga:o.ga,D:o.D,n:o.n,kg:o.kg,di:o.di};rendu()};
 const reD=()=>{const T=TEL[tel()]||TEL.autre;Z.D=recul(Z.d,Z.ga?T.g:T.f);rendu()};
 function saisie(){const g=i=>el.querySelector(i)?.value;if(g('#lN')!=null)Z.n=g('#lN');if(g('#lK')!=null)Z.kg=num(g('#lK'));if(g('#lDi')!=null)Z.di=num(g('#lDi'))||45}
 function brancher(){
   el.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b||!Z)return;const v=b.dataset.v;saisie();
-    ({ferme,recom,garde,var(){Z.v=v;rendu()},dist(){Z.d=+v;reD()},lance(){Z.lance=!!+v;rendu()},ga(){Z.ga=!!+v;reD()},
+    ({ferme,recom,garde,var(){Z.v=v;rendu()},dist(){Z.d=+v;reD()},lance(){Z.lance=v==='1';Z.cell=v==='c';rendu()},ga(){Z.ga=!!+v;reD()},
       vit(){if(v==='n'){Z.cap=Z.c.f;Z.q=1}else{Z.cap=+v;Z.q=Z.c.f/+v}ouvreVid()},
       av(){va(Z.i+ +v)},zoom(){Z.zo=Z.zo===1?2.5:1;if(Z.zo>1){const q=el.querySelector('.vu'),d=q.querySelector('div');Z.px=-(d.offsetWidth*.75);Z.py=-(d.offsetHeight*(Z.k==='vbt'||Z.k==='cal'||Z.k==='sprint'?.75:1.5))}zoom();b.textContent=Z.zo>1?'Loupe active':'Loupe'},
       poser(){const n=pas().findIndex((_,i)=>Z.mk[i]==null);Z.mk[n]=Z.i;Z.al=null;bas()},mk(){if(Z.mk[v]!=null){va(Z.mk[v]);Z.mk[v]=null;Z.mk=[...Z.mk];bas()}},refaire(){Z.mk=[];Z.al=null;bas()},
@@ -222,6 +251,6 @@ function brancher(){
   el.addEventListener('pointermove',e=>{if(!p0||!Z)return;const x=e.clientX-p0.x,y=e.clientY-p0.y;if(Math.hypot(x,y)>7)p0.m=1;if(Z.zo>1&&p0.m){Z.px=p0.a+x;Z.py=p0.b+y;zoom()}});
   addEventListener('pointerup',e=>{const q=p0;p0=null;if(!q||q.m||!Z?.vid||Z.k!=='vbt'||Z.ph!==0)return;const r=Z.vid.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;if(x>0&&x<1&&y>0&&y<1){Z.pl.x=x;Z.pl.y=y;rond()}});
   addEventListener('resize',()=>{if(Z?.e==='mes'){rond();zoom()}})}
-function init(api){X=api;document.addEventListener('change',e=>{if(e.target.dataset?.lab==='tel'){maj({tel:e.target.value||null});e.target.blur();X.draw()}});
+function init(api){X=api;document.addEventListener('change',e=>{if(e.target.dataset?.lab==='poste'){maj({poste:e.target.value||null});e.target.blur();X.draw()}if(e.target.dataset?.lab==='tel'){maj({tel:e.target.value||null});e.target.blur();X.draw()}});
   navigator.userAgentData?.getHighEntropyValues?.(['model']).then(r=>{const k=Object.keys(TEL).find(q=>TEL[q].m?.test(r.model));if(k){AUTO=k;if(location.hash==='#lab'&&!Z)X.draw()}}).catch(()=>{})}
-return{init,page,ouvre,retire,_:{hauteur,plot,recul,modele,reps,lireMp4,cadence}}})();
+return{init,page,niveau,carteN,ouvre,retire,_:{hauteur,plot,recul,modele,reps,lireMp4,cadence}}})();
